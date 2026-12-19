@@ -3,7 +3,8 @@
 // when someone taps "naar je telefoon"; nothing is uploaded otherwise.
 //
 // needs a blob store connected to the project (vercel dashboard → storage →
-// create → blob). connecting it sets BLOB_READ_WRITE_TOKEN for you.
+// create → blob). newer stores sign in with BLOB_STORE_ID and the project's
+// oidc token, older ones with BLOB_READ_WRITE_TOKEN; the sdk handles both.
 import { put } from '@vercel/blob'
 
 // a strip is exported as a jpeg of well under a megabyte; anything much bigger
@@ -11,7 +12,7 @@ import { put } from '@vercel/blob'
 const MAX_BYTES = 3 * 1024 * 1024
 
 export async function POST(request) {
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+  if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID) {
     return Response.json({ error: 'no-storage' }, { status: 503 })
   }
   const type = request.headers.get('content-type') ?? ''
@@ -26,11 +27,16 @@ export async function POST(request) {
 
   // the random suffix is what keeps one guest's strip from being guessed by
   // another: the url is only ever handed out through the qr code
-  const blob = await put('strips/femke26-tom60.jpg', Buffer.from(bytes), {
-    access: 'public',
-    addRandomSuffix: true,
-    contentType: 'image/jpeg',
-    cacheControlMaxAge: 60 * 60 * 24 * 30,
-  })
-  return Response.json({ url: blob.url })
+  try {
+    const blob = await put('strips/femke26-tom60.jpg', Buffer.from(bytes), {
+      access: 'public',
+      addRandomSuffix: true,
+      contentType: 'image/jpeg',
+      cacheControlMaxAge: 60 * 60 * 24 * 30,
+    })
+    return Response.json({ url: blob.url })
+  } catch (error) {
+    console.error('blob upload failed', error)
+    return Response.json({ error: 'upload-failed' }, { status: 502 })
+  }
 }

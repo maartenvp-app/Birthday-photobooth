@@ -1,6 +1,8 @@
 // the url the invite qr code points at. set VITE_BOOTH_URL in vercel so the
 // invite encodes the real deployment, or pass ?url= when testing locally.
-const FALLBACK_BOOTH_URL = 'https://feest-photobooth.vercel.app'
+// the public production address: the per-deploy vercel urls sit behind a
+// vercel login, so a guest's phone must never be sent to one of those
+const FALLBACK_BOOTH_URL = 'https://birthday-photobooth-one.vercel.app'
 
 export function boothUrl(): string {
   const fromQuery = new URLSearchParams(window.location.search).get('url')

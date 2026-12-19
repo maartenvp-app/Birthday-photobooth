@@ -25,7 +25,7 @@ via de vercel-link, niet via `http://192.168.x.x`.
    instellingen kloppen (`npm run build`, output `dist`).
 2. **voor de QR-code:** ga in vercel naar je project → **storage** → **create** →
    **blob**, en koppel hem aan het project. vercel zet dan zelf
-   `BLOB_READ_WRITE_TOKEN`. daarna één keer opnieuw deployen.
+   de sleutels. daarna één keer opnieuw deployen.
    zonder blob werkt alles behalve "naar je telefoon"; de booth zegt dat dan ook.
 3. open de site op het apparaat van de booth (ipad of laptop) en geef de camera
    toegang.

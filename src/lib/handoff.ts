@@ -1,4 +1,5 @@
 import QRCode from 'qrcode'
+import { boothUrl } from './config'
 
 // handing a strip to a guest's own phone: the booth uploads one jpeg, and the
 // qr code it shows opens a small page on the guest's phone with that strip on
@@ -31,7 +32,7 @@ export async function handOff(canvas: HTMLCanvasElement): Promise<Handoff> {
   const { url } = (await response.json()) as { url?: string }
   if (!url) throw new HandoffError('failed')
 
-  const pageUrl = `${window.location.origin}/foto?u=${encodeURIComponent(url)}`
+  const pageUrl = `${new URL(boothUrl()).origin}/foto?u=${encodeURIComponent(url)}`
   const qr = await QRCode.toDataURL(pageUrl, {
     margin: 1,
     width: 520,
