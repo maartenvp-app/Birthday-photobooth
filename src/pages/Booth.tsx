@@ -7,7 +7,7 @@ import { useCamera } from '../booth/useCamera'
 import { Frame, PAPER_FRAMES, Sticker, loadFrames, loadStickers } from '../lib/assets'
 import { BOOTH_NAME, PARTY_NAME, PARTY_YEAR } from '../lib/config'
 import { cssFilter, filterById, withExposure } from '../lib/filters'
-import { CaptionFace, PlacedSticker, StripOptions, renderStrip } from '../lib/render'
+import { CaptionFace, PlacedSticker, StripOptions, renderMiniCard, renderStrip } from '../lib/render'
 import { CAPTURE_HEIGHT, CAPTURE_WIDTH, STRIP, bleedTop, drawCover } from '../lib/strip'
 import { canShareStrip, downloadStrip, saveStrip, shareStrip } from '../lib/download'
 import { Handoff, HandoffError, handOff, printStrip } from '../lib/handoff'
@@ -279,6 +279,19 @@ export function Booth() {
       else if (savedTo === 'downloads') setNote('bewaard in je downloads')
     } catch {
       setNote('opslaan lukte niet, probeer het nog eens')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function handleMiniPrint() {
+    setBusy('mini')
+    try {
+      const canvas = await renderMiniCard(stripOptions)
+      const savedTo = await saveStrip(canvas, 'mini')
+      if (savedTo !== 'cancelled') setNote('mini-print bewaard: open HeyPhoto en kies de nieuwste foto')
+    } catch {
+      setNote('mini-print maken lukte niet, probeer het nog eens')
     } finally {
       setBusy(null)
     }
@@ -573,8 +586,13 @@ export function Booth() {
             </button>
             <div className="retake-row">
               <button className="button quiet" disabled={!!busy} onClick={handlePrint}>
-                {busy === 'printing' ? 'Printen…' : 'Printen'}
+                {busy === 'printing' ? 'Printen…' : 'Printen 10×15'}
               </button>
+              <button className="button quiet" disabled={!!busy} onClick={handleMiniPrint}>
+                {busy === 'mini' ? 'Even…' : 'Mini-print'}
+              </button>
+            </div>
+            <div className="retake-row">
               <button className="button quiet" disabled={!!busy} onClick={handleSave}>
                 {busy === 'saving' ? 'Opslaan…' : 'Opslaan'}
               </button>

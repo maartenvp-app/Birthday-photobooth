@@ -279,3 +279,121 @@ export async function renderStrip(options: StripOptions): Promise<HTMLCanvasElem
   await renderStripBase(ctx, options)
   return canvas
 }
+
+// the mini print: the same four photos as a 2x2 card in the shape of a small
+// bluetooth photo printer's paper (5.4 x 8.2 cm), so the printer's app can
+// print it edge to edge without cropping anything off
+export const MINI_CARD = { width: 1080, height: 1640 } as const
+
+type CardTheme = { paper: string; edge: string; ink: string; sub: string; confetti: string[] }
+
+const CARD_THEMES: Record<string, CardTheme> = {
+  samen: {
+    paper: '#fff3dc',
+    edge: '#5a2a44',
+    ink: '#5a2a44',
+    sub: '#8a5a70',
+    confetti: ['#ff5c8a', '#ffc33d', '#5ab8ff', '#8a6cff', '#3fc99a'],
+  },
+  'femke-26': {
+    paper: '#f8c9d6',
+    edge: '#7a1d3d',
+    ink: '#7a1d3d',
+    sub: '#a24a68',
+    confetti: ['#ff5c8a', '#ffffff', '#c86bd6', '#ffb23f'],
+  },
+  'tom-60': {
+    paper: '#1d2b4f',
+    edge: '#0b1226',
+    ink: '#f4d27a',
+    sub: '#d8dde6',
+    confetti: ['#f4d27a', '#d8dde6', '#3aa6a0', '#d8455a'],
+  },
+}
+
+function cardTheme(frame: Frame): CardTheme {
+  const named = CARD_THEMES[frame.id]
+  if (named) return named
+  // a plain paper stock: its own colour, with its ink for the words and the confetti
+  const paper = frame.background ?? '#fff3dc'
+  return { paper, edge: frame.ink, ink: frame.ink, sub: frame.ink, confetti: [frame.ink, '#ffffff', '#ffc33d', '#ff5c8a'] }
+}
+
+export async function renderMiniCard(options: StripOptions): Promise<HTMLCanvasElement> {
+  const { width, height } = MINI_CARD
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('this browser will not give us a 2d canvas')
+  await ensureFonts()
+
+  const theme = cardTheme(options.frame)
+  const filter = withExposure(options.filter, options.exposure)
+  const nativeFilter = supportsCanvasFilter()
+
+  ctx.fillStyle = theme.paper
+  ctx.fillRect(0, 0, width, height)
+
+  // confetti in the margins, in a fixed scatter so every card of a frame matches
+  let seed = 2660
+  const random = () => {
+    seed = (seed * 16807) % 2147483647
+    return seed / 2147483647
+  }
+  const margin = 56
+  const gap = 22
+  const cell = { width: (width - margin * 2 - gap) / 2, height: 560 }
+  const gridBottom = margin + cell.height * 2 + gap
+  for (let piece = 0; piece < 140; piece += 1) {
+    const x = random() * width
+    const y = random() * height
+    const insideGrid = x > margin - 10 && x < width - margin + 10 && y > margin - 10 && y < gridBottom + 10
+    const onWords = y > gridBottom + 40 && y < height - 60 && x > 150 && x < width - 150
+    if (insideGrid || onWords) continue
+    ctx.fillStyle = theme.confetti[piece % theme.confetti.length]
+    const size = 8 + Math.round(random() * 2) * 4
+    ctx.fillRect(Math.round(x / 4) * 4, Math.round(y / 4) * 4, size, piece % 3 === 0 ? size : 4 + (piece % 2) * 4)
+  }
+
+  // the four photos, each with a thin white border like a print on a print
+  for (let index = 0; index < STRIP.photoCount; index += 1) {
+    const shot = options.shots[index]
+    const rect = {
+      x: Math.round(margin + (index % 2) * (cell.width + gap)),
+      y: Math.round(margin + Math.floor(index / 2) * (cell.height + gap)),
+      width: Math.round(cell.width),
+      height: cell.height,
+    }
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(rect.x - 8, rect.y - 8, rect.width + 16, rect.height + 16)
+    if (!shot) continue
+    ctx.save()
+    if (nativeFilter) ctx.filter = cssFilter(filter)
+    drawCover(ctx, shot, shot.width, shot.height, rect.x, rect.y, rect.width, rect.height)
+    ctx.restore()
+    developPhoto(ctx, rect, filter, nativeFilter)
+    layHalation(ctx, rect, options.paper)
+    layVignette(ctx, rect, options.paper)
+  }
+  ctx.strokeStyle = theme.edge
+  ctx.lineWidth = 6
+  ctx.strokeRect(3, 3, width - 6, height - 6)
+
+  // the words under the photos, in the same hand as the strip
+  const family = captionFamily(options.captionFace)
+  const script = options.captionFace === 'script'
+  const wordsTop = gridBottom + 8
+  const wordsMiddle = wordsTop + (height - wordsTop) / 2
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = theme.ink
+  ctx.font = `${script ? 700 : 400} ${script ? 120 : 88}px ${family}`
+  ctx.fillText(options.caption, width / 2, wordsMiddle - 34, width - margin * 2)
+  ctx.fillStyle = theme.sub
+  ctx.font = `${script ? 600 : 400} ${script ? 58 : 44}px ${family}`
+  ctx.fillText(options.subcaption, width / 2, wordsMiddle + 58, width - margin * 2)
+
+  layGrain(ctx, width, height, { paper: options.paper })
+  return canvas
+}

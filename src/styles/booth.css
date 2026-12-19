@@ -984,3 +984,7 @@
 .handoff-card .retake-row {
   width: 100%;
 }
+
+.retake-row .button {
+  white-space: nowrap;
+}

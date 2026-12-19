@@ -42,6 +42,13 @@ zoals een echte photobooth: in het midden doorknippen. kies in het printvenster
 papierformaat 10×15 (4×6 inch) en marges "geen". het werkt met elke printer die
 het apparaat kent, ook airprint-fotoprinters.
 
+## mini-print (bluetooth fotoprinter)
+
+"mini-print" maakt van dezelfde vier foto's een kaartje van 2×2 in het formaat
+van kleine fotoprinters (5,4 × 8,2 cm, zoals de silvergear van de action). het
+kaartje komt in je foto's of downloads; open dan de app van de printer
+(HeyPhoto) en kies de nieuwste foto.
+
 ## waar alles zit
 
 ```
