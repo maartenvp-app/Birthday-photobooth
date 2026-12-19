@@ -231,3 +231,12 @@
   color: #b3203f;
   border-color: #e9b6c2;
 }
+
+.gallery-actions {
+  flex-wrap: wrap;
+}
+
+.gallery-back {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}

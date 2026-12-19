@@ -99,6 +99,9 @@ function CodeGate({ onCode, error }: { onCode: (code: string) => void; error: st
         </button>
       </form>
       {error && <p className="gallery-error">{error}</p>}
+      <a className="gallery-back" href="/">
+        ← terug naar de photobooth
+      </a>
     </div>
   )
 }
@@ -171,6 +174,9 @@ export function Gallery() {
           </p>
         </div>
         <div className="gallery-actions">
+          <a className="button quiet" href="/">
+            ← Photobooth
+          </a>
           <a className="button quiet" href="/dia">
             Diavoorstelling
           </a>
