@@ -2,7 +2,7 @@
 
 een photobooth in de browser voor het feest. vier foto's met aftellen, de strip
 rolt eruit, je kiest een van de 5 lijsten en dan gaat hij mee naar
-huis: via een QR-code op je eigen telefoon, of geprint.
+huis: via een QR-code op je eigen telefoon, of als download.
 
 - **`/`** — de photobooth zelf.
 - **`/foto?u=…`** — waar een gast terechtkomt na het scannen van de QR-code: zijn
@@ -45,20 +45,6 @@ laatste versie per gast, dus met de lijst die hij uiteindelijk koos).
 - **`/dia`** — diavoorstelling voor een tv of laptop op het feest: drie strips
   naast elkaar, nieuwe strips komen meteen vooraan. tik één keer op het scherm
   voor beeldvullend.
-
-## printen
-
-"printen" maakt een vel van **10×15 cm** met de strip twee keer naast elkaar,
-zoals een echte photobooth: in het midden doorknippen. kies in het printvenster
-papierformaat 10×15 (4×6 inch) en marges "geen". het werkt met elke printer die
-het apparaat kent, ook airprint-fotoprinters.
-
-## mini-print (bluetooth fotoprinter)
-
-"mini-print" maakt van dezelfde vier foto's een kaartje van 2×2 in het formaat
-van kleine fotoprinters (5,4 × 8,2 cm, zoals de silvergear van de action). het
-kaartje komt in je foto's of downloads; open dan de app van de printer
-(HeyPhoto) en kies de nieuwste foto.
 
 ## waar alles zit
 

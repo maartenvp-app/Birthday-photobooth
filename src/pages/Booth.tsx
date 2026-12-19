@@ -6,10 +6,10 @@ import { useCamera } from '../booth/useCamera'
 import { Frame, PAPER_FRAMES, loadFrames } from '../lib/assets'
 import { BOOTH_NAME, PARTY_DATE, PARTY_NAME, PARTY_YEAR } from '../lib/config'
 import { cssFilter, filterById, withExposure } from '../lib/filters'
-import { CaptionFace, PlacedSticker, StripOptions, renderMiniCard, renderStrip } from '../lib/render'
+import { CaptionFace, PlacedSticker, StripOptions, renderStrip } from '../lib/render'
 import { CAPTURE_HEIGHT, CAPTURE_WIDTH, STRIP, bleedTop, drawCover } from '../lib/strip'
 import { saveStrip } from '../lib/download'
-import { Handoff, HandoffError, handOff, newStripId, printStrip, storeStrip } from '../lib/handoff'
+import { Handoff, HandoffError, handOff, newStripId, storeStrip } from '../lib/handoff'
 import '../styles/booth.css'
 
 type Phase = 'intro' | 'shoot' | 'develop' | 'edit'
@@ -283,18 +283,6 @@ export function Booth() {
     }
   }
 
-  async function handleMiniPrint() {
-    setBusy('mini')
-    try {
-      const canvas = await renderMiniCard(stripOptions)
-      const savedTo = await saveStrip(canvas, 'mini')
-      if (savedTo !== 'cancelled') setNote('mini-print bewaard: open HeyPhoto en kies de nieuwste foto')
-    } catch {
-      setNote('mini-print maken lukte niet, probeer het nog eens')
-    } finally {
-      setBusy(null)
-    }
-  }
 
   async function handleHandoff() {
     setBusy('handoff')
@@ -316,16 +304,6 @@ export function Booth() {
     }
   }
 
-  async function handlePrint() {
-    setBusy('printing')
-    try {
-      await printStrip(await renderStrip(stripOptions))
-    } catch {
-      setNote('printen lukte niet, probeer het nog eens')
-    } finally {
-      setBusy(null)
-    }
-  }
 
   if (phase === 'intro') {
     return (
@@ -342,7 +320,7 @@ export function Booth() {
             <h1 className="intro-title">Vier foto’s, één strip.</h1>
             <p className="intro-copy">
               De booth telt vier keer af, daarna rolt de strip eruit. Kies een lijst en neem hem
-              mee: op je telefoon of geprint.
+              mee op je telefoon.
             </p>
             <button className="button" onClick={openBooth}>
               Start de photobooth
@@ -485,19 +463,9 @@ export function Booth() {
             <button className="button" disabled={!!busy} onClick={handleHandoff}>
               {busy === 'handoff' ? 'QR-code maken…' : 'Naar je telefoon (QR)'}
             </button>
-            <div className="retake-row">
-              <button className="button quiet" disabled={!!busy} onClick={handlePrint}>
-                {busy === 'printing' ? 'Printen…' : 'Printen 10×15'}
-              </button>
-              <button className="button quiet" disabled={!!busy} onClick={handleMiniPrint}>
-                {busy === 'mini' ? 'Even…' : 'Mini-print'}
-              </button>
-            </div>
-            <div className="retake-row">
-              <button className="button quiet" disabled={!!busy} onClick={handleSave}>
-                {busy === 'saving' ? 'Opslaan…' : 'Opslaan'}
-              </button>
-            </div>
+            <button className="button quiet" disabled={!!busy} onClick={handleSave}>
+              {busy === 'saving' ? 'Downloaden…' : 'Downloaden'}
+            </button>
             <div className="retake-row">
               {EVERY_SHOT.map((index) => (
                 <button
