@@ -42,7 +42,8 @@ export function Booth() {
   // one look for everyone: the guest only picks the frame
   const filterId = 'feest'
   const exposure = 0.52
-  const paper = 0.42
+  // clean photos: no paper grain or white specks over the faces
+  const paper = 0
   const captionFace: CaptionFace = 'script'
   const caption = PARTY_NAME
   const subcaption = PARTY_DATE
