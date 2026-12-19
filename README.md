@@ -4,8 +4,7 @@ een photobooth in de browser voor het feest. vier foto's met aftellen, de strip
 rolt eruit, je kiest een van de 5 lijsten en dan gaat hij mee naar
 huis: via een QR-code op je eigen telefoon, of geprint.
 
-- **`/`** — eerst een draaiende 3d-taart van letters met "26 ♥ 60" erop. tik
-  erop en de photobooth komt op.
+- **`/`** — de photobooth zelf.
 - **`/foto?u=…`** — waar een gast terechtkomt na het scannen van de QR-code: zijn
   eigen strip met een knop om hem in zijn foto's te bewaren.
 

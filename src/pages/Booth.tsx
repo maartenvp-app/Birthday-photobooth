@@ -347,7 +347,7 @@ export function Booth() {
             <button className="button" onClick={openBooth}>
               Start de photobooth
             </button>
-            <p className="intro-foot">De camera blijft op dit apparaat. Alleen als je kiest voor ‘naar je telefoon’ wordt de strip geüpload.</p>
+            <p className="intro-foot">Je strip wordt ook bewaard in de fotogalerij van het feest.</p>
           </div>
 
           <div className="intro-strip" aria-hidden="true">
