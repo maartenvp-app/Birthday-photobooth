@@ -6,19 +6,34 @@ import '../styles/gallery.css'
 
 type Strip = { id: string; at: number }
 
-const CODE_KEY = 'galerij-code'
+// the gallery remembers its code only while the page is open: leaving it (back
+// to the booth, or a reload) asks for the code again, so the next guest at the
+// booth cannot wander in. the slideshow keeps it for its own tab, so a screen
+// that reloads at the party keeps running
+const CODE_KEY = 'dia-code'
 
-function rememberedCode(): string {
+function forgetOldCode() {
   try {
-    return localStorage.getItem(CODE_KEY) ?? ''
+    localStorage.removeItem('galerij-code')
+  } catch {
+    // nothing kept, nothing to forget
+  }
+}
+
+function rememberedCode(keep: boolean): string {
+  forgetOldCode()
+  if (!keep) return ''
+  try {
+    return sessionStorage.getItem(CODE_KEY) ?? ''
   } catch {
     return ''
   }
 }
 
-function remember(code: string) {
+function remember(code: string, keep: boolean) {
+  if (!keep) return
   try {
-    localStorage.setItem(CODE_KEY, code)
+    sessionStorage.setItem(CODE_KEY, code)
   } catch {
     // a browser that keeps nothing just asks for the code again next time
   }
@@ -41,8 +56,8 @@ function timeLabel(at: number): string {
 // the way in to both the gallery and the slideshow: one code, asked once
 // the gallery always asks for the newest list; only the slideshow, which asks
 // every few seconds, is happy with a list the cdn kept for a moment
-function useCode(alwaysFresh = false) {
-  const [code, setCode] = useState(rememberedCode)
+function useCode(alwaysFresh = false, keep = false) {
+  const [code, setCode] = useState(() => rememberedCode(keep))
   const [strips, setStrips] = useState<Strip[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -55,7 +70,7 @@ function useCode(alwaysFresh = false) {
         setStrips(null)
         return false
       }
-      remember(attempt)
+      remember(attempt, keep)
       setError(null)
       setStrips(result)
       return true
@@ -64,7 +79,7 @@ function useCode(alwaysFresh = false) {
       return false
     }
     },
-    [alwaysFresh],
+    [alwaysFresh, keep],
   )
 
   useEffect(() => {
@@ -217,15 +232,6 @@ export function Gallery() {
           {wiping ? 'Wissen…' : 'Alles wissen (reset)'}
         </button>
       )}
-      <button
-        className="gallery-forget"
-        onClick={() => {
-          remember('')
-          window.location.reload()
-        }}
-      >
-        uitloggen
-      </button>
     </div>
   )
 }
@@ -233,7 +239,7 @@ export function Gallery() {
 // a screen at the party that keeps showing the strips: the newest ones first,
 // and a fresh strip jumps to the front the moment it comes in
 export function Slideshow() {
-  const { code, setCode, strips, error, load } = useCode()
+  const { code, setCode, strips, error, load } = useCode(false, true)
   const [start, setStart] = useState(0)
   const [fresh, setFresh] = useState<string | null>(null)
   const seenRef = useRef<Set<string> | null>(null)
