@@ -28,10 +28,10 @@ export async function GET(request) {
 
   strips.sort((a, b) => b.at - a.at)
   // the slideshow asks every few seconds: the cdn answers most of those, so the
-  // store is only listed about twice a minute however many screens are open
+  // store is only listed about four times a minute however many screens are open
   return Response.json(
     { strips },
-    { headers: { 'cache-control': 'public, max-age=0, s-maxage=20, stale-while-revalidate=20' } },
+    { headers: { 'cache-control': 'public, max-age=0, s-maxage=15' } },
   )
 }
 

@@ -39,14 +39,17 @@ function timeLabel(at: number): string {
 }
 
 // the way in to both the gallery and the slideshow: one code, asked once
-function useCode() {
+// the gallery always asks for the newest list; only the slideshow, which asks
+// every few seconds, is happy with a list the cdn kept for a moment
+function useCode(alwaysFresh = false) {
   const [code, setCode] = useState(rememberedCode)
   const [strips, setStrips] = useState<Strip[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(async (attempt: string, fresh = false) => {
+  const load = useCallback(
+    async (attempt: string, fresh = false) => {
     try {
-      const result = await fetchStrips(attempt, fresh)
+      const result = await fetchStrips(attempt, fresh || alwaysFresh)
       if (result === 'wrong-code') {
         setError('Die code klopt niet.')
         setStrips(null)
@@ -60,7 +63,9 @@ function useCode() {
       setError('De galerij is nu niet bereikbaar. Probeer het zo nog eens.')
       return false
     }
-  }, [])
+    },
+    [alwaysFresh],
+  )
 
   useEffect(() => {
     if (code) void load(code)
@@ -99,7 +104,7 @@ function CodeGate({ onCode, error }: { onCode: (code: string) => void; error: st
 }
 
 export function Gallery() {
-  const { code, setCode, strips, error, load } = useCode()
+  const { code, setCode, strips, error, load } = useCode(true)
   const [open, setOpen] = useState<Strip | null>(null)
   const [zipping, setZipping] = useState<string | null>(null)
   const [wiping, setWiping] = useState(false)
