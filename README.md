@@ -1,7 +1,7 @@
 # feest photobooth · Femke 26 & Tom 60
 
 een photobooth in de browser voor het feest. vier foto's met aftellen, de strip
-rolt eruit, je kiest een van de 19 lijsten en dan gaat hij mee naar
+rolt eruit, je kiest een van de 5 lijsten en dan gaat hij mee naar
 huis: via een QR-code op je eigen telefoon, of geprint.
 
 - **`/`** — eerst een draaiende 3d-taart van letters met "26 ♥ 60" erop. tik
@@ -58,7 +58,7 @@ api/upload.js               de vercel-functie die een strip in blob zet
 src/pages/Photo.tsx         de pagina die een gast na het scannen ziet
 src/lib/filters.ts          de looks (feest, champagne, jaren '60, Y2K, …)
 src/invite/asciiCake.ts     de 3d-taart en het letter-raster
-scripts/make-frames.py      tekent alle 19 lijsten (cairo) en schrijft frames/manifest.json
+scripts/make-frames.py      tekent de 5 lijsten (cairo) en schrijft frames/manifest.json
 scripts/make-stickers.mjs   tekent alle stickers en de bloemenrand
 ```
 

@@ -134,7 +134,7 @@ def sparkle(ctx, x, y, size):
 def balloon(ctx, x, y, rx, ry, colour, string_to=None, tilt=0.0):
     # the string first, so the balloon sits over its knot
     if string_to:
-        ctx.move_to(x, y + ry + 10)
+        ctx.move_to(x, y + ry + max(3.0, rx * 0.2) * 1.2)
         sx, sy = string_to
         ctx.curve_to(x - 18, y + ry + 60, sx + 18, sy - 60, sx, sy)
         ctx.set_source_rgba(1, 1, 1, 0.85)
@@ -156,9 +156,10 @@ def balloon(ctx, x, y, rx, ry, colour, string_to=None, tilt=0.0):
     ctx.set_source(shine)
     ctx.fill()
     # the knot
-    ctx.move_to(-9, ry + 12)
-    ctx.line_to(9, ry + 12)
-    ctx.line_to(0, ry - 2)
+    knot = max(3.0, rx * 0.2)
+    ctx.move_to(-knot, ry + knot * 1.3)
+    ctx.line_to(knot, ry + knot * 1.3)
+    ctx.line_to(0, ry - knot * 0.2)
     ctx.close_path()
     ctx.set_source_rgba(r * 0.8, g * 0.8, b * 0.8, 1)
     ctx.fill()
@@ -887,6 +888,275 @@ def frame_tom():
     return save(surface, 'tom-60'), '#f4d27a'
 
 
+# ------------------------------------------------------------ birthday icons
+# small pictures for the side bands, each drawn in a box about `size` tall
+# around (x, y)
+
+def icon_gift(ctx, x, y, size, box, ribbon):
+    w = size * 0.9
+    rounded(ctx, x - w / 2, y - size * 0.15, w, size * 0.6, 3)
+    ctx.set_source_rgba(*rgb(box))
+    ctx.fill()
+    rounded(ctx, x - w * 0.56, y - size * 0.32, w * 1.12, size * 0.2, 3)
+    ctx.fill()
+    ctx.set_source_rgba(*rgb(ribbon))
+    ctx.rectangle(x - size * 0.07, y - size * 0.32, size * 0.14, size * 0.77)
+    ctx.fill()
+    for side in (-1, 1):
+        ctx.save()
+        ctx.translate(x + side * size * 0.16, y - size * 0.4)
+        ctx.rotate(side * 0.5)
+        ctx.scale(size * 0.18, size * 0.11)
+        ctx.arc(0, 0, 1, 0, 2 * math.pi)
+        ctx.restore()
+        ctx.set_line_width(size * 0.07)
+        ctx.stroke()
+
+
+def icon_cake(ctx, x, y, size, sponge, icing, flame='#ffb02e', edge='#00000000'):
+    w = size * 0.9
+    candles = ['#3db8ff', '#ff4f8b', '#ffc23d']
+    # plate
+    rounded(ctx, x - w * 0.6, y + size * 0.38, w * 1.2, size * 0.07, size * 0.035)
+    ctx.set_source_rgba(*rgb(edge if edge != '#00000000' else '#d9d2d8'))
+    ctx.fill()
+    # sponge with a jam stripe
+    rounded(ctx, x - w / 2, y - size * 0.08, w, size * 0.46, size * 0.06)
+    ctx.set_source_rgba(*rgb(sponge))
+    ctx.fill_preserve()
+    if edge != '#00000000':
+        ctx.set_source_rgba(*rgb(edge))
+        ctx.set_line_width(max(1.5, size * 0.025))
+        ctx.stroke()
+    ctx.new_path()
+    ctx.rectangle(x - w / 2, y + size * 0.17, w, size * 0.06)
+    r, g, b, _ = rgb(sponge)
+    ctx.set_source_rgba(r * 0.8, g * 0.6, b * 0.7, 1)
+    ctx.fill()
+    # icing with drips
+    ctx.move_to(x - w / 2, y - size * 0.08)
+    ctx.line_to(x + w / 2, y - size * 0.08)
+    drips = 7
+    for k in range(drips, -1, -1):
+        ctx.line_to(x - w / 2 + w * k / drips, y + size * (0.1 if k % 2 else 0.0))
+    ctx.close_path()
+    ctx.set_source_rgba(*rgb(icing))
+    ctx.fill_preserve()
+    if edge != '#00000000':
+        ctx.set_source_rgba(*rgb(edge))
+        ctx.set_line_width(max(1, size * 0.015))
+        ctx.stroke()
+    ctx.new_path()
+    # candles with flames
+    for index, dx in enumerate((-0.25, 0, 0.25)):
+        cx = x + dx * size
+        rounded(ctx, cx - size * 0.04, y - size * 0.34, size * 0.08, size * 0.27, size * 0.02)
+        ctx.set_source_rgba(*rgb(candles[index]))
+        ctx.fill()
+        ctx.move_to(cx, y - size * 0.5)
+        ctx.curve_to(cx - size * 0.08, y - size * 0.41, cx - size * 0.05, y - size * 0.35, cx, y - size * 0.35)
+        ctx.curve_to(cx + size * 0.05, y - size * 0.35, cx + size * 0.08, y - size * 0.41, cx, y - size * 0.5)
+        ctx.set_source_rgba(*rgb(flame))
+        ctx.fill()
+
+
+def icon_hat(ctx, x, y, size, colour, stripe, tilt=0.0):
+    party_hat(ctx, x, y + size * 0.15, size * 0.5, tilt, colour, stripe)
+
+
+def icon_balloon(ctx, x, y, size, colour):
+    balloon(ctx, x, y - size * 0.12, size * 0.3, size * 0.37, colour)
+    ctx.move_to(x, y + size * 0.3)
+    ctx.curve_to(x - size * 0.1, y + size * 0.4, x + size * 0.1, y + size * 0.45, x, y + size * 0.55)
+    ctx.set_source_rgba(*rgb(colour, 0.8))
+    ctx.set_line_width(1.6)
+    ctx.stroke()
+
+
+def icon_glass(ctx, x, y, size, fill):
+    ctx.save()
+    ctx.translate(x, y + size * 0.1)
+    ctx.scale(size / 130, size / 130)
+    flute(ctx, 0, 0, 0.0, fill)
+    ctx.restore()
+
+
+def icon_star(ctx, x, y, size, colour):
+    star(ctx, x, y, size * 0.45, size * 0.19)
+    ctx.set_source_rgba(*rgb(colour))
+    ctx.fill()
+
+
+def icon_heart(ctx, x, y, size, colour):
+    heart(ctx, x, y + size * 0.05, size * 0.85)
+    ctx.set_source_rgba(*rgb(colour))
+    ctx.fill()
+
+
+def side_icons(ctx, painters, size=36, start=270, step=118):
+    """a column of icons down each side band, the two sides offset so they
+    never line up across the photo"""
+    x_left, x_right = BODY[0] + 30, BODY[2] - 30
+    y, index = start, 0
+    while y < 1720:
+        for x, offset in ((x_left, 0), (x_right, step / 2)):
+            yy = y + offset
+            if yy < 1730:
+                painters[index % len(painters)](ctx, x, yy, size)
+                index += 1
+        y += step
+
+
+# ------------------------------------------------------------- the five frames
+
+def frame_femke_five():
+    surface, ctx = new_canvas()
+    blush = cairo.LinearGradient(0, BODY[1], 0, BODY[3])
+    blush.add_color_stop_rgba(0, *rgb('#ffe1ea'))
+    blush.add_color_stop_rgba(1, *rgb('#ffc2d4'))
+    body(ctx, blush, '#ffffff', 8)
+    side_icons(ctx, [
+        lambda c, x, y, z: icon_gift(c, x, y, z, '#ff4f8b', '#ffffff'),
+        lambda c, x, y, z: icon_heart(c, x, y, z, '#ffffff'),
+        lambda c, x, y, z: icon_cake(c, x, y, z, '#ff8fb4', '#ffffff'),
+        lambda c, x, y, z: icon_balloon(c, x, y, z, '#c89cf0'),
+        lambda c, x, y, z: icon_hat(c, x, y, z, '#ff4f8b', '#ffe15c'),
+        lambda c, x, y, z: icon_star(c, x, y, z, '#ffb23f'),
+    ])
+    balloon(ctx, 262, 92, 38, 48, '#c89cf0', string_to=(290, 190), tilt=-0.2)
+    balloon(ctx, 738, 92, 38, 48, '#8fdcc2', string_to=(710, 190), tilt=0.2)
+    icon_gift(ctx, 330, 160, 44, '#ff4f8b', '#ffffff')
+    icon_gift(ctx, 670, 160, 44, '#ffb23f', '#ffffff')
+    number_balloon(ctx, '26', 500, 176, 160, ['#ffb0cb', '#ff4f8b', '#ff8fb4', '#d92e6b'])
+    window_rims(ctx, '#ffffff', 9, 8)
+    caption_band(ctx, '#fff4f8')
+    cut_windows(ctx)
+    return save(surface, 'femke-26'), '#b81e57'
+
+
+def frame_tom_five():
+    surface, ctx = new_canvas()
+    navy = cairo.LinearGradient(0, BODY[1], 0, BODY[3])
+    navy.add_color_stop_rgba(0, *rgb('#1d2b4f'))
+    navy.add_color_stop_rgba(1, *rgb('#2a3c6b'))
+    body(ctx, navy, '#f4d27a', 5)
+    side_icons(ctx, [
+        lambda c, x, y, z: icon_glass(c, x, y, z, '#f4c542'),
+        lambda c, x, y, z: icon_star(c, x, y, z, '#f4d27a'),
+        lambda c, x, y, z: icon_gift(c, x, y, z, '#d8455a', '#f4d27a'),
+        lambda c, x, y, z: icon_cake(c, x, y, z, '#f4d27a', '#ffffff'),
+        lambda c, x, y, z: icon_balloon(c, x, y, z, '#3aa6a0'),
+        lambda c, x, y, z: icon_hat(c, x, y, z, '#f4c542', '#1d2b4f'),
+    ])
+    balloon(ctx, 262, 92, 38, 48, '#d8455a', string_to=(290, 190), tilt=-0.2)
+    balloon(ctx, 738, 92, 38, 48, '#3aa6a0', string_to=(710, 190), tilt=0.2)
+    icon_glass(ctx, 335, 150, 70, '#f4c542')
+    icon_glass(ctx, 665, 150, 70, '#f4c542')
+    number_balloon(ctx, '60', 500, 176, 160, ['#fff1b8', '#f4c542', '#ffe58a', '#b8892c'])
+    window_rims(ctx, '#f4d27a', 4, 4)
+    caption_band(ctx, '#16223f', '#f4d27a')
+    cut_windows(ctx)
+    return save(surface, 'tom-60'), '#f4d27a'
+
+
+def frame_party_five():
+    surface, ctx = new_canvas()
+    body(ctx, '#ffffff', '#2a1424', 6)
+    palette = ['#ff4f8b', '#ffc23d', '#3db8ff', '#8a6cff', '#2fcf96', '#ff7a3d']
+    for index, (x, y, rnd) in enumerate(margin_points(26, 90)):
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.rotate(rnd.uniform(0, math.pi))
+        ctx.set_source_rgba(*rgb(palette[index % len(palette)], 0.8))
+        if index % 2:
+            ctx.arc(0, 0, rnd.uniform(3, 6), 0, 2 * math.pi)
+        else:
+            rounded(ctx, -6, -3, 12, 6, 2)
+        ctx.fill()
+        ctx.restore()
+    side_icons(ctx, [
+        lambda c, x, y, z: icon_balloon(c, x, y, z, '#ff4f8b'),
+        lambda c, x, y, z: icon_gift(c, x, y, z, '#3db8ff', '#ffc23d'),
+        lambda c, x, y, z: icon_hat(c, x, y, z, '#8a6cff', '#ffffff'),
+        lambda c, x, y, z: icon_cake(c, x, y, z, '#ffc2d4', '#ffffff', edge='#2a1424'),
+        lambda c, x, y, z: icon_balloon(c, x, y, z, '#2fcf96'),
+        lambda c, x, y, z: icon_star(c, x, y, z, '#ffc23d'),
+    ])
+    # a big cake in the middle of the top band, a present and a hat either side
+    icon_cake(ctx, 500, 122, 150, '#ffc2d4', '#ffffff', '#ffb02e', edge='#2a1424')
+    icon_gift(ctx, 330, 150, 64, '#3db8ff', '#ffc23d')
+    icon_hat(ctx, 670, 140, 74, '#ff4f8b', '#ffffff', 0.2)
+    icon_balloon(ctx, 245, 90, 70, '#ffc23d')
+    icon_balloon(ctx, 755, 90, 70, '#8a6cff')
+    window_rims(ctx, '#2a1424', 4, 4)
+    caption_band(ctx, '#fff6dc', '#2a1424')
+    cut_windows(ctx)
+    return save(surface, 'feest'), '#2a1424'
+
+
+def frame_balloons_five():
+    surface, ctx = new_canvas()
+    sky = cairo.LinearGradient(0, BODY[1], 0, BODY[3])
+    sky.add_color_stop_rgba(0, *rgb('#8fd3ff'))
+    sky.add_color_stop_rgba(1, *rgb('#d9f0ff'))
+    body(ctx, sky, '#ffffff', 8)
+    colours = ['#ff4f8b', '#ffc23d', '#8a6cff', '#2fcf96', '#ff7a3d']
+    side_icons(ctx, [
+        lambda c, x, y, z: icon_balloon(c, x, y, z, colours[0]),
+        lambda c, x, y, z: icon_gift(c, x, y, z, '#ff7a3d', '#ffffff'),
+        lambda c, x, y, z: icon_balloon(c, x, y, z, colours[2]),
+        lambda c, x, y, z: icon_hat(c, x, y, z, '#2fcf96', '#ffffff'),
+        lambda c, x, y, z: icon_balloon(c, x, y, z, colours[1]),
+        lambda c, x, y, z: icon_cake(c, x, y, z, '#ffc2d4', '#ffffff'),
+    ])
+    bunch = [
+        (300, 112, 40, 50, '#ff4f8b', -0.18),
+        (392, 92, 42, 52, '#ffc23d', -0.06),
+        (500, 100, 46, 56, '#8a6cff', 0.0),
+        (608, 90, 42, 52, '#2fcf96', 0.08),
+        (700, 114, 40, 50, '#ff7a3d', 0.18),
+    ]
+    for x, y, rx, ry, colour, tilt in bunch:
+        balloon(ctx, x, y, rx, ry, colour, string_to=(500, 196), tilt=tilt)
+    window_rims(ctx, '#ffffff', 8, 6)
+    caption_band(ctx, '#ffffff')
+    cut_windows(ctx)
+    return save(surface, 'ballonnen'), '#1f3a6b'
+
+
+def frame_gold_five():
+    surface, ctx = new_canvas()
+    body(ctx, '#121014', None)
+    x0, y0, x1, y1 = BODY
+    gold = cairo.LinearGradient(x0, y0, x1, y1)
+    for stop, colour in [(0, '#b8892c'), (0.3, '#f6d982'), (0.55, '#c99a3a'), (0.8, '#fbe7a5'), (1, '#a9781f')]:
+        gold.add_color_stop_rgba(stop, *rgb(colour))
+    for inset, width in [(10, 3), (18, 1.2)]:
+        rounded(ctx, x0 + inset, y0 + inset, x1 - x0 - inset * 2, y1 - y0 - inset * 2, 20)
+        ctx.set_source(gold)
+        ctx.set_line_width(width)
+        ctx.stroke()
+    side_icons(ctx, [
+        lambda c, x, y, z: icon_glass(c, x, y, z, '#f4c542'),
+        lambda c, x, y, z: icon_star(c, x, y, z, '#f6d982'),
+        lambda c, x, y, z: icon_gift(c, x, y, z, '#c99a3a', '#121014'),
+        lambda c, x, y, z: icon_cake(c, x, y, z, '#c99a3a', '#fbe7a5', '#fff3b0'),
+        lambda c, x, y, z: icon_star(c, x, y, z, '#f6d982'),
+        lambda c, x, y, z: icon_hat(c, x, y, z, '#c99a3a', '#121014'),
+    ], size=32)
+    icon_glass(ctx, 300, 120, 110, '#f4c542')
+    icon_glass(ctx, 700, 120, 110, '#f4c542')
+    label(ctx, '26 · 60', 110, 84, gold, halo='#121014', halo_width=16, font='DejaVu Serif')
+    for x, y, w, h in WINDOWS:
+        ctx.rectangle(x - 6, y - 6, w + 12, h + 12)
+        ctx.set_source(gold)
+        ctx.set_line_width(3)
+        ctx.stroke()
+    caption_band(ctx, '#1b181d', None)
+    cut_windows(ctx)
+    return save(surface, 'goud'), '#f3d27a'
+
+
 def entry(id_, name, ink, top):
     x0, y0, x1, y1 = BODY
     return {
@@ -900,25 +1170,11 @@ def entry(id_, name, ink, top):
 
 
 frames = [
-    ('confetti', 'confetti', frame_confetti),
-    ('femke-26', 'Femke 26', frame_femke),
-    ('tom-60', 'Tom 60', frame_tom),
-    ('ballonnen', 'ballonnen', frame_balloons),
-    ('goud', 'goud', frame_gold),
-    ('hartjes', 'hartjes', frame_hearts),
-    ('neon', 'neon', frame_neon),
-    ('retro', "jaren '70", frame_retro),
-    ('champagne', 'champagne', frame_champagne),
-    ('discobal', 'discobal', frame_disco),
-    ('vuurwerk', 'vuurwerk', frame_fireworks),
-    ('feesthoedjes', 'feesthoedjes', frame_hats),
-    ('slingers', 'slingers', frame_garlands),
-    ('bloemen', 'bloemen', frame_flowers),
-    ('polaroid', 'polaroid', frame_polaroid),
-    ('sixties', "jaren '60", frame_sixties),
-    ('y2k', 'Y2K', frame_y2k),
-    ('filmstrip', 'filmstrip', frame_film),
-    ('taart', 'grote taart', frame_big_cake),
+    ('feest', 'feest', frame_party_five),
+    ('femke-26', 'Femke 26', frame_femke_five),
+    ('tom-60', 'Tom 60', frame_tom_five),
+    ('ballonnen', 'ballonnen', frame_balloons_five),
+    ('goud', 'goud', frame_gold_five),
 ]
 
 items = []
