@@ -224,3 +224,10 @@
     transform: none;
   }
 }
+
+.gallery-wipe {
+  display: flex;
+  margin: 36px auto 0;
+  color: #b3203f;
+  border-color: #e9b6c2;
+}

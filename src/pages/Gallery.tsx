@@ -24,8 +24,10 @@ function remember(code: string) {
   }
 }
 
-async function fetchStrips(code: string): Promise<Strip[] | 'wrong-code'> {
-  const response = await fetch(`/api/gallery?code=${encodeURIComponent(code)}`)
+async function fetchStrips(code: string, fresh = false): Promise<Strip[] | 'wrong-code'> {
+  // the list is cached for a few seconds; right after a wipe the gallery asks
+  // past that cache
+  const response = await fetch(`/api/gallery?code=${encodeURIComponent(code)}${fresh ? `&t=${Date.now()}` : ''}`)
   if (response.status === 401) return 'wrong-code'
   if (!response.ok) throw new Error('gallery not available')
   const { strips } = (await response.json()) as { strips: Strip[] }
@@ -42,9 +44,9 @@ function useCode() {
   const [strips, setStrips] = useState<Strip[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(async (attempt: string) => {
+  const load = useCallback(async (attempt: string, fresh = false) => {
     try {
-      const result = await fetchStrips(attempt)
+      const result = await fetchStrips(attempt, fresh)
       if (result === 'wrong-code') {
         setError('Die code klopt niet.')
         setStrips(null)
@@ -97,9 +99,10 @@ function CodeGate({ onCode, error }: { onCode: (code: string) => void; error: st
 }
 
 export function Gallery() {
-  const { setCode, strips, error, load } = useCode()
+  const { code, setCode, strips, error, load } = useCode()
   const [open, setOpen] = useState<Strip | null>(null)
   const [zipping, setZipping] = useState<string | null>(null)
+  const [wiping, setWiping] = useState(false)
 
   if (!strips) {
     return <CodeGate error={error} onCode={(attempt) => void load(attempt).then((ok) => ok && setCode(attempt))} />
@@ -132,6 +135,25 @@ export function Gallery() {
       link.remove()
       setTimeout(() => URL.revokeObjectURL(url), 60_000)
     })
+  }
+
+  async function wipeAll() {
+    if (!strips) return
+    const sure = window.confirm(
+      `Alle ${strips.length} strips definitief wissen? Dit kan niet ongedaan worden gemaakt. ` +
+        'Ook de QR-links van gasten werken daarna niet meer.',
+    )
+    if (!sure) return
+    setWiping(true)
+    try {
+      const response = await fetch(`/api/gallery?code=${encodeURIComponent(code)}`, { method: 'DELETE' })
+      if (!response.ok) throw new Error('wipe failed')
+      await load(code, true)
+    } catch {
+      window.alert('Wissen lukte niet. Probeer het nog eens.')
+    } finally {
+      setWiping(false)
+    }
   }
 
   return (
@@ -178,6 +200,11 @@ export function Gallery() {
             </button>
           </div>
         </div>
+      )}
+      {strips.length > 0 && (
+        <button className="button quiet gallery-wipe" disabled={wiping} onClick={wipeAll}>
+          {wiping ? 'Wissen…' : 'Alles wissen (reset)'}
+        </button>
       )}
       <button
         className="gallery-forget"

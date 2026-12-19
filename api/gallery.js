@@ -1,6 +1,6 @@
 // the list of every strip of the night, for the gallery and the slideshow.
 // behind a code, so the link alone does not show anyone all the photos.
-import { list } from '@vercel/blob'
+import { del, list } from '@vercel/blob'
 
 const CODE = process.env.GALLERY_CODE || '2660'
 
@@ -33,4 +33,27 @@ export async function GET(request) {
     { strips },
     { headers: { 'cache-control': 'public, max-age=0, s-maxage=20, stale-while-revalidate=20' } },
   )
+}
+
+// the reset button in the gallery: every strip in the store goes, for good
+export async function DELETE(request) {
+  const code = new URL(request.url).searchParams.get('code') ?? ''
+  if (code !== CODE) return Response.json({ error: 'wrong-code' }, { status: 401 })
+
+  let removed = 0
+  try {
+    let cursor
+    do {
+      const page = await list({ prefix: 'strips/', limit: 1000, cursor })
+      if (page.blobs.length > 0) {
+        await del(page.blobs.map((blob) => blob.url))
+        removed += page.blobs.length
+      }
+      cursor = page.hasMore ? page.cursor : undefined
+    } while (cursor)
+  } catch (error) {
+    console.error('blob delete failed', error)
+    return Response.json({ error: 'not-available', removed }, { status: 502 })
+  }
+  return Response.json({ removed }, { headers: { 'cache-control': 'no-store' } })
 }
