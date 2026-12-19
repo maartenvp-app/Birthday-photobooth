@@ -37,3 +37,7 @@
   font-size: var(--fs-body);
   line-height: 1.45;
 }
+
+.photo-page a.button {
+  text-decoration: none;
+}

@@ -21,7 +21,12 @@ export function Photo() {
 
   const url = stripImageUrl(id)
   const download = stripImageUrl(id, window.location.origin, true)
-  const canShareFiles = typeof navigator.share === 'function' && typeof navigator.canShare === 'function'
+  // an iphone's share sheet has "bewaar afbeelding" in it, so that is the way
+  // in there. android's share sheet has no save option at all, so everyone
+  // else gets a plain download, which lands in the gallery
+  const isApple =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 
   async function save() {
     setBusy(true)
@@ -30,15 +35,14 @@ export function Photo() {
       const response = await fetch(url)
       const blob = await response.blob()
       const file = new File([blob], 'femke26-tom60.jpg', { type: 'image/jpeg' })
-      if (canShareFiles && navigator.canShare({ files: [file] })) {
-        // on a phone the share sheet is the way to "bewaar afbeelding"
+      if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file] })
       } else {
         window.location.href = download
       }
     } catch (error) {
       if (!(error instanceof Error && error.name === 'AbortError')) {
-        setNote('Dat lukte niet. Houd de foto ingedrukt en kies "Bewaar".')
+        setNote('Dat lukte niet. Houd de foto ingedrukt en kies "Bewaar in Foto’s".')
       }
     } finally {
       setBusy(false)
@@ -49,13 +53,26 @@ export function Photo() {
     <div className="photo-page">
       <p className="photo-title">{PARTY_NAME}</p>
       <img className="photo-strip" src={url} alt="jouw fotostrip" />
-      <button className="button" disabled={busy} onClick={save}>
-        {busy ? 'Even geduld…' : 'Bewaar in mijn foto’s'}
-      </button>
-      <a className="photo-link" href={download}>
-        of download het bestand
-      </a>
-      <p className="photo-note">{note ?? 'Lukt de knop niet? Houd de foto ingedrukt en kies "Bewaar in Foto’s".'}</p>
+      {isApple ? (
+        <>
+          <button className="button" disabled={busy} onClick={save}>
+            {busy ? 'Even geduld…' : 'Bewaar in mijn foto’s'}
+          </button>
+          <a className="photo-link" href={download} download="femke26-tom60.jpg">
+            of download het bestand
+          </a>
+        </>
+      ) : (
+        <a className="button" href={download} download="femke26-tom60.jpg">
+          Opslaan op mijn telefoon
+        </a>
+      )}
+      <p className="photo-note">
+        {note ??
+          (isApple
+            ? 'Kies in het menu dat opent "Bewaar afbeelding". Lukt dat niet? Houd de foto ingedrukt en kies "Bewaar in Foto’s".'
+            : 'De foto komt in je Downloads en staat daarna ook in je Galerij of Google Foto’s. Of houd de foto ingedrukt en kies "Afbeelding downloaden".')}
+      </p>
     </div>
   )
 }
