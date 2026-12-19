@@ -21,4 +21,6 @@ export const GUESTS_OF_HONOUR = [
 export const BOOTH_NAME = 'feest photobooth'
 // printed on the strip, and the line the invite leads with
 export const PARTY_NAME = 'Femke 26 & Tom 60'
-export const PARTY_YEAR = new Date().getFullYear()
+export const PARTY_YEAR = 2027
+// the day of the party, printed under the name on every strip
+export const PARTY_DATE = 'zaterdag 2 januari 2027'

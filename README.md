@@ -1,7 +1,7 @@
 # feest photobooth · Femke 26 & Tom 60
 
 een photobooth in de browser voor het feest. vier foto's met aftellen, de strip
-rolt eruit, je plakt er ballonnen, taart en confetti op en dan gaat hij mee naar
+rolt eruit, je kiest een van de 19 lijsten en dan gaat hij mee naar
 huis: via een QR-code op je eigen telefoon, of geprint.
 
 - **`/`** — eerst een draaiende 3d-taart van letters met "26 ♥ 60" erop. tik
@@ -52,15 +52,15 @@ kaartje komt in je foto's of downloads; open dan de app van de printer
 ## waar alles zit
 
 ```
-src/lib/config.ts           namen, leeftijden en de tekst op de strip
+src/lib/config.ts           namen, de tekst en de datum (zaterdag 2 januari 2027) op de strip
 src/lib/handoff.ts          upload + QR-code, en het printvel
 api/upload.js               de vercel-functie die een strip in blob zet
 src/pages/Photo.tsx         de pagina die een gast na het scannen ziet
 src/lib/filters.ts          de looks (feest, champagne, jaren '60, Y2K, …)
 src/invite/asciiCake.ts     de 3d-taart en het letter-raster
-scripts/make-frames.py      tekent de drie pixel-art lijsten (samen, Femke 26, Tom 60)
+scripts/make-frames.py      tekent alle 19 lijsten (cairo) en schrijft frames/manifest.json
 scripts/make-stickers.mjs   tekent alle stickers en de bloemenrand
 ```
 
-lijsten opnieuw tekenen: `python3 scripts/make-frames.py` (pillow + numpy).
+lijsten opnieuw tekenen: `pip install cairocffi` en dan `python3 scripts/make-frames.py`.
 stickers opnieuw tekenen: `node scripts/make-stickers.mjs`.

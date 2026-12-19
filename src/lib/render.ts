@@ -287,36 +287,36 @@ export const MINI_CARD = { width: 1080, height: 1640 } as const
 
 type CardTheme = { paper: string; edge: string; ink: string; sub: string; confetti: string[] }
 
-const CARD_THEMES: Record<string, CardTheme> = {
-  samen: {
-    paper: '#fff3dc',
-    edge: '#5a2a44',
-    ink: '#5a2a44',
-    sub: '#8a5a70',
-    confetti: ['#ff5c8a', '#ffc33d', '#5ab8ff', '#8a6cff', '#3fc99a'],
-  },
-  'femke-26': {
-    paper: '#f8c9d6',
-    edge: '#7a1d3d',
-    ink: '#7a1d3d',
-    sub: '#a24a68',
-    confetti: ['#ff5c8a', '#ffffff', '#c86bd6', '#ffb23f'],
-  },
-  'tom-60': {
-    paper: '#1d2b4f',
-    edge: '#0b1226',
-    ink: '#f4d27a',
-    sub: '#d8dde6',
-    confetti: ['#f4d27a', '#d8dde6', '#3aa6a0', '#d8455a'],
-  },
-}
-
-function cardTheme(frame: Frame): CardTheme {
-  const named = CARD_THEMES[frame.id]
-  if (named) return named
-  // a plain paper stock: its own colour, with its ink for the words and the confetti
-  const paper = frame.background ?? '#fff3dc'
-  return { paper, edge: frame.ink, ink: frame.ink, sub: frame.ink, confetti: [frame.ink, '#ffffff', '#ffc33d', '#ff5c8a'] }
+// the card takes its paper colour from the frame itself, read off the strip's
+// side band, so all of the frames get a matching card without a table of colours
+async function cardTheme(frame: Frame): Promise<CardTheme> {
+  let paper = frame.background ?? '#ffffff'
+  if (frame.src && frame.art) {
+    try {
+      const art = await loadImage(frame.src)
+      const probe = document.createElement('canvas')
+      probe.width = 1
+      probe.height = 1
+      const probeCtx = probe.getContext('2d')
+      if (probeCtx) {
+        // a few px inside the left edge, halfway down: always plain paper
+        const x = frame.art.left + 12
+        const y = frame.art.top + frame.art.height * 0.55
+        probeCtx.drawImage(art, x, y, 1, 1, 0, 0, 1, 1)
+        const [red, green, blue, alpha] = probeCtx.getImageData(0, 0, 1, 1).data
+        if (alpha > 200) paper = `rgb(${red}, ${green}, ${blue})`
+      }
+    } catch {
+      // keep the plain fallback
+    }
+  }
+  return {
+    paper,
+    edge: frame.ink,
+    ink: frame.ink,
+    sub: frame.ink,
+    confetti: [frame.ink, '#ff5c8a', '#ffc33d', '#5ab8ff', '#3fc99a'],
+  }
 }
 
 export async function renderMiniCard(options: StripOptions): Promise<HTMLCanvasElement> {
@@ -328,7 +328,7 @@ export async function renderMiniCard(options: StripOptions): Promise<HTMLCanvasE
   if (!ctx) throw new Error('this browser will not give us a 2d canvas')
   await ensureFonts()
 
-  const theme = cardTheme(options.frame)
+  const theme = await cardTheme(options.frame)
   const filter = withExposure(options.filter, options.exposure)
   const nativeFilter = supportsCanvasFilter()
 

@@ -53,7 +53,7 @@ type FrameTrayProps = {
 
 export function FrameTray({ frames, activeId, onPick }: FrameTrayProps) {
   return (
-    <div className="tray">
+    <div className="tray frames">
       {frames.map((frame) => (
         <button
           key={frame.id}

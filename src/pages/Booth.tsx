@@ -1,27 +1,18 @@
 import { CSSProperties, PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CameraStage } from '../booth/CameraStage'
-import { Dial, FilterTray, FrameTray, StickerTray } from '../booth/Trays'
+import { FrameTray } from '../booth/Trays'
 import { StripPreview } from '../booth/StripPreview'
-import { ARRANGEMENTS, placeArrangement } from '../booth/presets'
 import { useCamera } from '../booth/useCamera'
-import { Frame, PAPER_FRAMES, Sticker, loadFrames, loadStickers } from '../lib/assets'
-import { BOOTH_NAME, PARTY_NAME, PARTY_YEAR } from '../lib/config'
+import { Frame, PAPER_FRAMES, loadFrames } from '../lib/assets'
+import { BOOTH_NAME, PARTY_DATE, PARTY_NAME, PARTY_YEAR } from '../lib/config'
 import { cssFilter, filterById, withExposure } from '../lib/filters'
 import { CaptionFace, PlacedSticker, StripOptions, renderMiniCard, renderStrip } from '../lib/render'
 import { CAPTURE_HEIGHT, CAPTURE_WIDTH, STRIP, bleedTop, drawCover } from '../lib/strip'
-import { canShareStrip, downloadStrip, saveStrip, shareStrip } from '../lib/download'
+import { saveStrip } from '../lib/download'
 import { Handoff, HandoffError, handOff, printStrip } from '../lib/handoff'
 import '../styles/booth.css'
 
 type Phase = 'intro' | 'shoot' | 'develop' | 'edit'
-type Tab = 'look' | 'press' | 'words' | 'paper'
-
-const TAB_LABELS: Record<Tab, string> = {
-  look: 'look',
-  press: 'stickers',
-  words: 'tekst',
-  paper: 'lijst',
-}
 
 const COUNTDOWN_FROM = 3
 const BETWEEN_SHOTS_MS = 900
@@ -30,10 +21,6 @@ const DEVELOP_MS = 5200
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
-function todayLabel(): string {
-  return new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 // the slice of the open tray that stays usable while the strip grows, and the
@@ -47,18 +34,18 @@ export function Booth() {
   const sequenceRef = useRef(0)
 
   const [phase, setPhase] = useState<Phase>('intro')
-  const [tab, setTab] = useState<Tab>('look')
   const [shots, setShots] = useState<(HTMLCanvasElement | null)[]>(() => EVERY_SHOT.map(() => null))
   const [thumbnails, setThumbnails] = useState<(string | null)[]>(() => EVERY_SHOT.map(() => null))
-  const [frames, setFrames] = useState<Frame[]>(PAPER_FRAMES)
-  const [stickerKinds, setStickerKinds] = useState<Sticker[]>([])
-  const [frameId, setFrameId] = useState('samen')
-  const [filterId, setFilterId] = useState('feest')
-  const [exposure, setExposure] = useState(0.52)
-  const [paper, setPaper] = useState(0.42)
-  const [captionFace, setCaptionFace] = useState<CaptionFace>('script')
-  const [caption, setCaption] = useState(PARTY_NAME)
-  const [subcaption, setSubcaption] = useState(todayLabel())
+  // a plain paper stands in for the second it takes the drawn frames to load
+  const [frames, setFrames] = useState<Frame[]>(PAPER_FRAMES.slice(0, 1))
+  const [frameId, setFrameId] = useState('confetti')
+  // one look for everyone: the guest only picks the frame
+  const filterId = 'feest'
+  const exposure = 0.52
+  const paper = 0.42
+  const captionFace: CaptionFace = 'script'
+  const caption = PARTY_NAME
+  const subcaption = PARTY_DATE
   const [placed, setPlaced] = useState<PlacedSticker[]>([])
   const [selectedSticker, setSelectedSticker] = useState<string | null>(null)
   // on a phone the strip and the panel share one screen, so the guest can drag
@@ -116,9 +103,8 @@ export function Booth() {
   useEffect(() => {
     loadFrames().then((loaded) => {
       setFrames(loaded)
-      setFrameId((current) => (loaded.some((frame) => frame.id === current) ? current : loaded[0]?.id ?? 'framboos'))
+      setFrameId((current) => (loaded.some((frame) => frame.id === current) ? current : loaded[0]?.id ?? current))
     })
-    loadStickers().then(setStickerKinds)
   }, [])
 
   const frame = useMemo(() => frames.find((item) => item.id === frameId) ?? frames[0], [frames, frameId])
@@ -141,13 +127,9 @@ export function Booth() {
       exposure,
       paper,
       caption: PARTY_NAME,
-      subcaption: String(PARTY_YEAR),
+      subcaption: PARTY_DATE,
       captionFace: 'script',
-      stickers: [
-        { key: 'sample-1', stickerId: 'balloons', src: '/stickers/balloons.svg', x: 0.33, y: 0.15, size: 0.24, rotation: -0.2 },
-        { key: 'sample-2', stickerId: 'party-hat', src: '/stickers/party-hat.svg', x: 0.66, y: 0.42, size: 0.2, rotation: 0.25 },
-        { key: 'sample-3', stickerId: 'proost', src: '/stickers/proost.svg', x: 0.38, y: 0.68, size: 0.24, rotation: 0.1 },
-      ],
+      stickers: [],
     }
   }, [frames, frame, filter, exposure, paper])
 
@@ -250,26 +232,6 @@ export function Booth() {
     camera.stop()
   }
 
-  function addSticker(sticker: Sticker) {
-    const key = `${sticker.id}-${Date.now().toString(36)}`
-    setPlaced((current) => [
-      ...current,
-      {
-        key,
-        stickerId: sticker.id,
-        src: sticker.src,
-        text: sticker.text,
-        // each new piece lands a little off the last one so a handful pressed
-        // in a row do not stack perfectly on top of each other
-        x: 0.5 + ((current.length % 3) - 1) * 0.17,
-        y: 0.2 + (current.length % 4) * 0.19,
-        size: sticker.text ? 0.14 : 0.26,
-        rotation: ((current.length % 5) - 2) * 0.14,
-      },
-    ])
-    setSelectedSticker(key)
-  }
-
   async function handleSave() {
     setBusy('saving')
     try {
@@ -292,20 +254,6 @@ export function Booth() {
       if (savedTo !== 'cancelled') setNote('mini-print bewaard: open HeyPhoto en kies de nieuwste foto')
     } catch {
       setNote('mini-print maken lukte niet, probeer het nog eens')
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  async function handleShare() {
-    setBusy('sharing')
-    try {
-      const canvas = await renderStrip(stripOptions)
-      // a guest who backs out of the sheet meant to back out, so only a browser
-      // that cannot share at all falls back to a download
-      if ((await shareStrip(canvas, caption)) === 'unavailable') await downloadStrip(canvas)
-    } catch {
-      setNote('delen lukte niet, probeer opslaan')
     } finally {
       setBusy(null)
     }
@@ -356,8 +304,8 @@ export function Booth() {
           <div className="intro-card">
             <h1 className="intro-title">Vier foto’s, één strip.</h1>
             <p className="intro-copy">
-              De booth telt vier keer af, daarna rolt de strip eruit. Plak er ballonnen, taart en
-              confetti op, kies een look en neem hem mee: op je telefoon of geprint.
+              De booth telt vier keer af, daarna rolt de strip eruit. Kies een lijst en neem hem
+              mee: op je telefoon of geprint.
             </p>
             <button className="button" onClick={openBooth}>
               Start de photobooth
@@ -486,96 +434,9 @@ export function Booth() {
         />
 
         <div className="panel" ref={panelRef}>
-          <div className="tabs">
-            {(['look', 'press', 'words', 'paper'] as Tab[]).map((name) => (
-              <button key={name} className={`tab${tab === name ? ' active' : ''}`} onClick={() => setTab(name)}>
-                {TAB_LABELS[name]}
-              </button>
-            ))}
-          </div>
-
           <div className="panel-body">
-          {tab === 'look' && (
-            <>
-              <FilterTray
-                activeId={filterId}
-                exposure={exposure}
-                onPick={setFilterId}
-                thumbnail={thumbnails.find(Boolean) ?? null}
-              />
-              <Dial
-                label="Belichting"
-                note={exposure < 0.4 ? 'licht' : exposure > 0.65 ? 'diep' : 'gewoon'}
-                value={exposure}
-                onChange={setExposure}
-              />
-              <Dial
-                label="Papier"
-                note={paper < 0.25 ? 'glad' : paper > 0.6 ? 'ruw' : 'mat'}
-                value={paper}
-                onChange={setPaper}
-              />
-            </>
-          )}
-
-          {tab === 'press' && (
-            <>
-              <div className="arrangements">
-                <h3 className="group-name">kant-en-klaar</h3>
-                <div className="arrangement-row">
-                  {ARRANGEMENTS.map((arrangement) => (
-                    <button
-                      key={arrangement.id}
-                      className="button quiet small"
-                      onClick={() => {
-                        setPlaced(placeArrangement(arrangement))
-                        setSelectedSticker(null)
-                      }}
-                    >
-                      {arrangement.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <StickerTray stickers={stickerKinds} onPick={addSticker} />
-              <p className="hint">
-                Sleep om te verplaatsen. Tik er een aan en trek aan het hoekje om te draaien en te
-                vergroten, of tik op het kruisje om hem weg te halen.
-              </p>
-              {placed.length > 0 && (
-                <button className="button quiet small" onClick={() => setPlaced([])}>
-                  Alles eraf
-                </button>
-              )}
-            </>
-          )}
-
-          {tab === 'words' && (
-            <div className="caption-fields">
-              <div className="face-switch">
-                {(['script', 'serif'] as CaptionFace[]).map((face) => (
-                  <button
-                    key={face}
-                    className={`face${captionFace === face ? ' active' : ''} ${face}`}
-                    onClick={() => setCaptionFace(face)}
-                  >
-                    {face === 'script' ? 'handschrift' : 'klassiek'}
-                  </button>
-                ))}
-              </div>
-              <label>
-                Tekst
-                <input value={caption} maxLength={28} onChange={(event) => setCaption(event.target.value)} />
-              </label>
-              <label>
-                Datum
-                <input value={subcaption} maxLength={34} onChange={(event) => setSubcaption(event.target.value)} />
-              </label>
-            </div>
-          )}
-
-          {tab === 'paper' && <FrameTray frames={frames} activeId={frameId} onPick={setFrameId} />}
+          <h3 className="group-name">kies een lijst</h3>
+          <FrameTray frames={frames} activeId={frameId} onPick={setFrameId} />
 
           {note && <p className="note">{note}</p>}
           </div>
@@ -596,11 +457,6 @@ export function Booth() {
               <button className="button quiet" disabled={!!busy} onClick={handleSave}>
                 {busy === 'saving' ? 'Opslaan…' : 'Opslaan'}
               </button>
-              {canShareStrip() && (
-                <button className="button quiet" disabled={!!busy} onClick={handleShare}>
-                  {busy === 'sharing' ? 'Delen…' : 'Delen'}
-                </button>
-              )}
             </div>
             <div className="retake-row">
               {EVERY_SHOT.map((index) => (

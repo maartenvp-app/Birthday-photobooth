@@ -1,294 +1,891 @@
-"""draws the three birthday frames as pixel art and rewrites frames/manifest.json.
+"""draws every birthday frame for the booth and writes frames/manifest.json.
 
-every frame is drawn on a 200x360 grid and blown up 5x with nearest-neighbour,
-so it lands at 1000x1800 like the hand-drawn frames it replaced. the photo
-windows are cut out last, so nothing decorative can ever end up over a face.
-
-    python3 scripts/make-frames.py
+    pip install cairocffi
+    python3 scripts/make-smooth-frames.py
 """
-import json, math, os, random
-import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+import json
+import math
+import os
+import random
+
+import cairocffi as cairo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'public', 'frames')
-FONT = next(p for p in [
-    '/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf',
-    '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
-] if os.path.exists(p))
 
-P = 5
-GW, GH = 200, 360
-BODY = (34, 26, 166, 352)                 # x0, y0, x1, y1 on the grid
-WINDOWS = [(46, 40, 154, 104), (46, 106, 154, 170), (46, 172, 154, 236), (46, 238, 154, 302)]
-CAPTION_Y = 327
+W, H = 1000, 1800
+# the strip body and the photo windows, the same as the pixel frames so every
+# frame prints with the same photo layout
+BODY = (170, 130, 830, 1760)
+WINDOWS = [(230, 200, 540, 320), (230, 530, 540, 320), (230, 860, 540, 320), (230, 1190, 540, 320)]
+CAPTION_BAND = (230, 1520, 540, 220)
+CAPTION_Y = 1635
 
 
-def hexc(h, a=255):
-    h = h.lstrip('#')
-    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
+def rgb(hex_colour, alpha=1.0):
+    h = hex_colour.lstrip('#')
+    return (int(h[0:2], 16) / 255, int(h[2:4], 16) / 255, int(h[4:6], 16) / 255, alpha)
 
 
-def mix(a, b, t):
-    a, b = hexc(a), hexc(b)
-    return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3)) + (255,)
+def rounded(ctx, x, y, w, h, r):
+    ctx.new_sub_path()
+    ctx.arc(x + w - r, y + r, r, -math.pi / 2, 0)
+    ctx.arc(x + w - r, y + h - r, r, 0, math.pi / 2)
+    ctx.arc(x + r, y + h - r, r, math.pi / 2, math.pi)
+    ctx.arc(x + r, y + r, r, math.pi, 3 * math.pi / 2)
+    ctx.close_path()
 
 
-class Grid:
-    def __init__(self):
-        self.px = np.zeros((GH, GW, 4), np.uint8)
-
-    def put(self, mask, color):
-        self.px[mask] = hexc(color) if isinstance(color, str) else color
-
-    def rect(self, x0, y0, x1, y1, color):
-        self.px[max(0, y0):y1, max(0, x0):x1] = hexc(color) if isinstance(color, str) else color
-
-    def cell(self, x, y, color):
-        if 0 <= x < GW and 0 <= y < GH:
-            self.px[y, x] = hexc(color) if isinstance(color, str) else color
+def new_canvas():
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+    ctx = cairo.Context(surface)
+    ctx.set_antialias(cairo.ANTIALIAS_BEST)
+    return surface, ctx
 
 
-def empty():
-    return np.zeros((GH, GW), bool)
-
-
-def grow(mask, diagonal=False):
-    out = mask.copy()
-    out[1:, :] |= mask[:-1, :]
-    out[:-1, :] |= mask[1:, :]
-    out[:, 1:] |= mask[:, :-1]
-    out[:, :-1] |= mask[:, 1:]
-    if diagonal:
-        out[1:, 1:] |= mask[:-1, :-1]
-        out[:-1, :-1] |= mask[1:, 1:]
-        out[1:, :-1] |= mask[:-1, 1:]
-        out[:-1, 1:] |= mask[1:, :-1]
-    return out
-
-
-def shift(mask, dx, dy):
-    out = np.zeros_like(mask)
-    h, w = mask.shape
-    out[max(0, dy):h + min(0, dy), max(0, dx):w + min(0, dx)] = \
-        mask[max(0, -dy):h - max(0, dy), max(0, -dx):w - max(0, dx)]
-    return out
-
-
-def ellipse(cx, cy, rx, ry):
-    yy, xx = np.mgrid[0:GH, 0:GW]
-    return ((xx + 0.5 - cx) / rx) ** 2 + ((yy + 0.5 - cy) / ry) ** 2 <= 1
-
-
-def shaded(g, mask, color, dark, outline):
-    """a solid shape with a 1-cell outline, a darker lower-right edge and a
-    small glint top-left: the three things that make a pixel shape read as a
-    round object"""
-    g.put(grow(mask, True) & ~mask, outline)
-    g.put(mask, color)
-    rim = mask & ~(shift(mask, -2, -2) & mask)
-    g.put(rim & ~shift(mask, 1, 1) | (mask & ~shift(mask, -1, -1)), mix(color, dark, 0.55))
-    g.put(mask & ~shift(mask, 2, 2) & shift(mask, -1, -1) & shift(mask, 1, 1), mix(color, '#ffffff', 0.45))
-
-
-def string(g, x, y, length, color, seed=0):
-    for step in range(length):
-        g.cell(int(round(x + math.sin((step + seed) * 0.55) * 1.2)), y + step, color)
-
-
-def balloon(g, cx, cy, rx, ry, color, outline, string_len=10, seed=0):
-    m = ellipse(cx, cy, rx, ry)
-    shaded(g, m, color, '#000000', outline)
-    bottom = int(cy + ry)
-    knot = empty()
-    knot[bottom:bottom + 2, int(cx) - 1:int(cx) + 2] = True
-    knot[bottom + 1, int(cx) - 1] = knot[bottom + 1, int(cx) + 1] = False
-    g.put(knot, mix(color, '#000000', 0.3))
-    # a little glint, set a cell in from the outline
-    g.cell(int(cx - rx * 0.45), int(cy - ry * 0.5), '#ffffff')
-    g.cell(int(cx - rx * 0.45), int(cy - ry * 0.5) + 1, mix(color, '#ffffff', 0.6))
-    string(g, int(cx), bottom + 2, string_len, outline, seed)
-
-
-def digits(text, x, y, height, color, outline, g):
-    """number balloons: the digits are set in a heavy face at grid size, so they
-    come out as chunky pixel shapes that shade like foil"""
-    font = ImageFont.truetype(FONT, int(height * 1.35))
-    img = Image.new('L', (GW, GH), 0)
-    d = ImageDraw.Draw(img)
-    box = d.textbbox((0, 0), text, font=font)
-    d.text((x - box[0], y - box[1]), text, font=font, fill=255)
-    m = np.array(img) > 110
-    shaded(g, m, color, '#000000', outline)
-    # foil catches the light in streaks
-    cols = np.where(m.any(0))[0]
-    for c in cols[::7]:
-        g.put(m & shift(m, 0, 2) & (np.arange(GW)[None, :] == c + 1) & (np.arange(GH)[:, None] < y + height * 0.45),
-              mix(color, '#ffffff', 0.55))
-    return m, box[2] - box[0]
-
-
-HEART = ['.#.#.', '#####', '#####', '.###.', '..#..']
-STAR = ['..#..', '.###.', '#####', '.###.', '.#.#.']
-SPARK = ['.#.', '###', '.#.']
-
-
-def sprite(g, art, x, y, color, outline=None):
-    m = empty()
-    for row, line in enumerate(art):
-        for col, ch in enumerate(line):
-            if ch == '#' and 0 <= y + row < GH and 0 <= x + col < GW:
-                m[y + row, x + col] = True
-    if outline:
-        g.put(grow(m, False) & ~m, outline)
-    g.put(m, color)
-
-
-def strip_body(g, body, stripe, outline, rim, band):
+def body(ctx, fill, edge=None, edge_width=0, radius=26):
     x0, y0, x1, y1 = BODY
-    g.rect(x0 - 1, y0 - 1, x1 + 1, y1 + 1, outline)
-    g.rect(x0, y0, x1, y1, rim)
-    g.rect(x0 + 1, y0 + 1, x1 - 1, y1 - 1, body)
-    if stripe:
-        for yy in range(y0 + 1, y1 - 1):
-            for xx in range(x0 + 1, x1 - 1):
-                if ((xx + yy) // 4) % 3 == 0:
-                    g.cell(xx, yy, stripe)
-    # the caption band, a calm panel the words sit on
-    g.rect(46, 304, 154, 348, rim)
-    g.rect(47, 305, 153, 347, band)
-    for wx0, wy0, wx1, wy1 in WINDOWS:
-        g.rect(wx0 - 1, wy0 - 1, wx1 + 1, wy1 + 1, rim)
+    rounded(ctx, x0, y0, x1 - x0, y1 - y0, radius)
+    if isinstance(fill, cairo.Pattern):
+        ctx.set_source(fill)
+    else:
+        ctx.set_source_rgba(*rgb(fill))
+    ctx.fill_preserve()
+    if edge:
+        ctx.set_source_rgba(*rgb(edge))
+        ctx.set_line_width(edge_width)
+        ctx.stroke()
+    ctx.new_path()
 
 
-def side_cells():
-    """every cell in the two side bands, the only room the scatter may use"""
-    x0, y0, x1, y1 = BODY
-    cells = []
-    for y in range(y0 + 3, y1 - 3):
-        for x in list(range(x0 + 2, 44)) + list(range(156, x1 - 2)):
-            cells.append((x, y))
-    return cells
+def caption_band(ctx, fill, edge=None):
+    x, y, w, h = CAPTION_BAND
+    rounded(ctx, x, y, w, h, 18)
+    ctx.set_source_rgba(*rgb(fill))
+    ctx.fill_preserve()
+    if edge:
+        ctx.set_source_rgba(*rgb(edge))
+        ctx.set_line_width(4)
+        ctx.stroke()
+    ctx.new_path()
 
 
-def scatter(g, palette, count, seed, sizes=((1, 1), (2, 1), (1, 2))):
+def window_rims(ctx, colour, width=10, radius=6):
+    for x, y, w, h in WINDOWS:
+        rounded(ctx, x - width, y - width, w + width * 2, h + width * 2, radius + width)
+        ctx.set_source_rgba(*rgb(colour))
+        ctx.fill()
+
+
+def cut_windows(ctx):
+    ctx.save()
+    ctx.set_operator(cairo.OPERATOR_CLEAR)
+    for x, y, w, h in WINDOWS:
+        ctx.rectangle(x, y, w, h)
+    ctx.fill()
+    ctx.restore()
+
+
+def margin_points(seed, count, pad=12):
+    """random points in the two side bands and the band above the first window,
+    the only paper that is not photo or caption"""
     rnd = random.Random(seed)
-    cells = side_cells()
-    for _ in range(count):
-        x, y = rnd.choice(cells)
-        w, h = rnd.choice(sizes)
-        g.rect(x, y, min(x + w, 44 if x < 100 else BODY[2] - 2), y + h, rnd.choice(palette))
+    x0, y0, x1, y1 = BODY
+    points = []
+    while len(points) < count:
+        x = rnd.uniform(x0 + pad, x1 - pad)
+        y = rnd.uniform(y0 + pad, y1 - pad)
+        in_windows = 230 - 22 < x < 770 + 22 and 200 - 22 < y < 1510 + 22
+        in_caption = 230 - 10 < x < 770 + 10 and 1520 - 10 < y < 1740 + 10
+        if not in_windows and not in_caption:
+            points.append((x, y, rnd))
+    return points
 
 
-def cut_windows(g):
-    for wx0, wy0, wx1, wy1 in WINDOWS:
-        g.px[wy0:wy1, wx0:wx1] = 0
+def heart(ctx, x, y, size):
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(size / 20, size / 20)
+    ctx.move_to(0, 6)
+    ctx.curve_to(-14, -4, -8, -16, 0, -8)
+    ctx.curve_to(8, -16, 14, -4, 0, 6)
+    ctx.close_path()
+    ctx.restore()
 
 
-def cake(g, cx, top, outline):
-    # three candles with flames on a two-tier cake, about 46 cells wide
-    tiers = [(cx - 22, top + 16, cx + 22, top + 30, '#ffd1dc', '#ff7aa2'),
-             (cx - 15, top + 7, cx + 15, top + 17, '#fff4e0', '#ffc74a')]
-    for x0, y0, x1, y1, sponge, icing in tiers:
-        g.rect(x0 - 1, y0 - 1, x1 + 1, y1 + 1, outline)
-        g.rect(x0, y0, x1, y1, sponge)
-        g.rect(x0, y0, x1, y0 + 2, icing)
-        for x in range(x0, x1):
-            drip = [0, 1, 3, 1, 0, 2, 4, 2][x % 8]
-            g.rect(x, y0 + 2, x + 1, y0 + 2 + drip, icing)
-        for x in range(x0 + 2, x1 - 1, 4):
-            g.cell(x, y1 - 3, mix(sponge, '#000000', 0.25))
-    g.rect(cx - 26, top + 30, cx + 26, top + 32, outline)
-    g.rect(cx - 25, top + 30, cx + 25, top + 31, '#e8e8ef')
-    for i, x in enumerate(range(cx - 10, cx + 11, 5)):
-        colour = ['#7fc8ff', '#ff7aa2', '#ffd24a', '#a98cff', '#7fe0b0'][i % 5]
-        g.rect(x - 1, top - 1, x + 2, top + 7, outline)
-        g.rect(x, top, x + 1, top + 7, colour)
-        g.cell(x, top + 2, '#ffffff'); g.cell(x, top + 5, '#ffffff')
-        g.cell(x, top - 2, '#ff9b2e'); g.cell(x, top - 3, '#ffd24a'); g.cell(x, top - 4, '#fff3b0')
+def star(ctx, x, y, outer, inner, points=5, turn=-math.pi / 2):
+    for index in range(points * 2):
+        radius = outer if index % 2 == 0 else inner
+        angle = turn + index * math.pi / points
+        px, py = x + math.cos(angle) * radius, y + math.sin(angle) * radius
+        if index == 0:
+            ctx.move_to(px, py)
+        else:
+            ctx.line_to(px, py)
+    ctx.close_path()
 
 
-def bunting(g, y, colours, outline):
-    x0, x1 = BODY[0] + 2, BODY[2] - 2
-    for i, x in enumerate(range(x0, x1 - 5, 7)):
-        sag = int(round(2.5 * math.sin(math.pi * (x - x0) / (x1 - x0))))
-        top = y + sag
-        g.rect(x, top - 1, x + 7, top, outline)
-        for row in range(6):
-            half = max(0, 3 - row // 2)
-            g.rect(x + 3 - half, top + row, x + 4 + half, top + row + 1, colours[i % len(colours)])
+def sparkle(ctx, x, y, size):
+    star(ctx, x, y, size, size * 0.22, points=4, turn=0)
 
 
-def finish(g, name):
-    img = Image.fromarray(g.px, 'RGBA').resize((GW * P, GH * P), Image.NEAREST)
-    img.save(os.path.join(OUT, f'{name}.png'))
-    alpha = np.array(img)[:, :, 3]
-    top = int(np.argmax(alpha.any(1)))
-    return top
+def balloon(ctx, x, y, rx, ry, colour, string_to=None, tilt=0.0):
+    # the string first, so the balloon sits over its knot
+    if string_to:
+        ctx.move_to(x, y + ry + 10)
+        sx, sy = string_to
+        ctx.curve_to(x - 18, y + ry + 60, sx + 18, sy - 60, sx, sy)
+        ctx.set_source_rgba(1, 1, 1, 0.85)
+        ctx.set_line_width(2.4)
+        ctx.stroke()
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(tilt)
+    # body with a soft radial shine
+    ctx.save()
+    ctx.scale(rx, ry)
+    ctx.arc(0, 0, 1, 0, 2 * math.pi)
+    ctx.restore()
+    shine = cairo.RadialGradient(-rx * 0.35, -ry * 0.4, rx * 0.1, 0, 0, max(rx, ry) * 1.1)
+    r, g, b, _ = rgb(colour)
+    shine.add_color_stop_rgba(0, min(1, r + 0.35), min(1, g + 0.35), min(1, b + 0.35), 1)
+    shine.add_color_stop_rgba(0.55, r, g, b, 1)
+    shine.add_color_stop_rgba(1, r * 0.72, g * 0.72, b * 0.72, 1)
+    ctx.set_source(shine)
+    ctx.fill()
+    # the knot
+    ctx.move_to(-9, ry + 12)
+    ctx.line_to(9, ry + 12)
+    ctx.line_to(0, ry - 2)
+    ctx.close_path()
+    ctx.set_source_rgba(r * 0.8, g * 0.8, b * 0.8, 1)
+    ctx.fill()
+    # a glint
+    ctx.save()
+    ctx.translate(-rx * 0.42, -ry * 0.45)
+    ctx.rotate(-0.5)
+    ctx.scale(rx * 0.16, ry * 0.28)
+    ctx.arc(0, 0, 1, 0, 2 * math.pi)
+    ctx.restore()
+    ctx.set_source_rgba(1, 1, 1, 0.7)
+    ctx.fill()
+    ctx.restore()
+
+
+def glow_stroke(ctx, colour, width):
+    """a neon line: wide faint passes under a bright thin core"""
+    for pass_width, alpha in [(width * 6, 0.06), (width * 4, 0.1), (width * 2.4, 0.2), (width, 1.0)]:
+        ctx.set_source_rgba(*rgb(colour, alpha))
+        ctx.set_line_width(pass_width)
+        ctx.stroke_preserve()
+    ctx.new_path()
+
+
+def save(surface, name):
+    path = os.path.join(OUT, f'{name}.png')
+    surface.write_to_png(path)
+    # the topmost painted row, for how far the art reaches above the strip
+    data = surface.get_data()
+    stride = surface.get_stride()
+    for row in range(H):
+        line = data[row * stride:(row + 1) * stride]
+        if any(line[3::4]):
+            return row
+    return BODY[1]
+
+
+# ----------------------------------------------------------------- the frames
+
+def frame_confetti():
+    surface, ctx = new_canvas()
+    body(ctx, '#ffffff', '#2a1424', 6)
+    palette = ['#ff4f8b', '#ffc23d', '#3db8ff', '#8a6cff', '#2fcf96', '#ff7a3d']
+    for index, (x, y, rnd) in enumerate(margin_points(26, 230)):
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.rotate(rnd.uniform(0, math.pi))
+        ctx.set_source_rgba(*rgb(palette[index % len(palette)]))
+        kind = index % 4
+        if kind == 0:
+            ctx.arc(0, 0, rnd.uniform(5, 9), 0, 2 * math.pi)
+            ctx.fill()
+        elif kind == 1:
+            rounded(ctx, -9, -4, 18, 8, 3)
+            ctx.fill()
+        elif kind == 2:
+            ctx.move_to(-12, 0)
+            ctx.curve_to(-6, -10, 0, 10, 6, 0)
+            ctx.curve_to(9, -5, 12, -3, 14, 0)
+            ctx.set_line_width(4)
+            ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+            ctx.stroke()
+        else:
+            star(ctx, 0, 0, 9, 4)
+            ctx.fill()
+        ctx.restore()
+    window_rims(ctx, '#2a1424', 4, 4)
+    caption_band(ctx, '#fff6dc', '#2a1424')
+    cut_windows(ctx)
+    return save(surface, 'confetti'), '#2a1424'
+
+
+def frame_balloons():
+    surface, ctx = new_canvas()
+    sky = cairo.LinearGradient(0, BODY[1], 0, BODY[3])
+    sky.add_color_stop_rgba(0, *rgb('#8fd3ff'))
+    sky.add_color_stop_rgba(1, *rgb('#d9f0ff'))
+    body(ctx, sky, '#ffffff', 8)
+    # soft clouds in the margins
+    rnd = random.Random(9)
+    for x, y in [(198, 420), (802, 700), (196, 1050), (804, 1380), (200, 1640), (800, 1600)]:
+        for bump in range(4):
+            ctx.arc(x + rnd.uniform(-18, 18), y + rnd.uniform(-8, 8), rnd.uniform(14, 22), 0, 2 * math.pi)
+            ctx.set_source_rgba(1, 1, 1, 0.9)
+            ctx.fill()
+    # a bunch of balloons riding over the top edge
+    bunch = [
+        (300, 82, 46, 56, '#ff4f8b', -0.18),
+        (392, 58, 48, 58, '#ffc23d', -0.06),
+        (500, 70, 52, 62, '#8a6cff', 0.0),
+        (608, 56, 48, 58, '#2fcf96', 0.08),
+        (700, 84, 46, 56, '#ff7a3d', 0.18),
+    ]
+    for x, y, rx, ry, colour, tilt in bunch:
+        balloon(ctx, x, y, rx, ry, colour, string_to=(500, 196), tilt=tilt)
+    ctx.arc(500, 192, 7, 0, 2 * math.pi)
+    ctx.set_source_rgba(*rgb('#ff4f8b'))
+    ctx.fill()
+    window_rims(ctx, '#ffffff', 8, 6)
+    caption_band(ctx, '#ffffff')
+    cut_windows(ctx)
+    return save(surface, 'ballonnen'), '#1f3a6b'
+
+
+def frame_gold():
+    surface, ctx = new_canvas()
+    body(ctx, '#121014', None)
+    x0, y0, x1, y1 = BODY
+    # a double gold rule just inside the edge
+    gold = cairo.LinearGradient(x0, y0, x1, y1)
+    for stop, colour in [(0, '#b8892c'), (0.3, '#f6d982'), (0.55, '#c99a3a'), (0.8, '#fbe7a5'), (1, '#a9781f')]:
+        gold.add_color_stop_rgba(stop, *rgb(colour))
+    for inset, width in [(14, 4), (26, 1.6)]:
+        rounded(ctx, x0 + inset, y0 + inset, x1 - x0 - inset * 2, y1 - y0 - inset * 2, 20)
+        ctx.set_source(gold)
+        ctx.set_line_width(width)
+        ctx.stroke()
+    for index, (x, y, rnd) in enumerate(margin_points(60, 90, pad=40)):
+        if index % 3 == 0:
+            sparkle(ctx, x, y, rnd.uniform(7, 13))
+        else:
+            ctx.arc(x, y, rnd.uniform(1.6, 3.4), 0, 2 * math.pi)
+        ctx.set_source(gold)
+        ctx.fill()
+    for x, y, w, h in WINDOWS:
+        ctx.rectangle(x - 6, y - 6, w + 12, h + 12)
+        ctx.set_source(gold)
+        ctx.set_line_width(3)
+        ctx.stroke()
+    caption_band(ctx, '#1b181d', None)
+    cut_windows(ctx)
+    return save(surface, 'goud'), '#f3d27a'
+
+
+def frame_neon():
+    surface, ctx = new_canvas()
+    night = cairo.LinearGradient(0, BODY[1], 0, BODY[3])
+    night.add_color_stop_rgba(0, *rgb('#1a0b33'))
+    night.add_color_stop_rgba(1, *rgb('#2c0f45'))
+    body(ctx, night)
+    for x, y, w, h in WINDOWS:
+        rounded(ctx, x - 12, y - 12, w + 24, h + 24, 16)
+        glow_stroke(ctx, '#ff4fd8' if (y // 330) % 2 == 0 else '#3ff0ff', 3.5)
+    x, y, w, h = CAPTION_BAND
+    rounded(ctx, x, y, w, h, 18)
+    glow_stroke(ctx, '#3ff0ff', 3)
+    for index, (px, py, rnd) in enumerate(margin_points(2000, 40, pad=30)):
+        star(ctx, px, py, rnd.uniform(8, 13), rnd.uniform(3.5, 5))
+        glow_stroke(ctx, ['#ff4fd8', '#3ff0ff', '#fff36a'][index % 3], 1.8)
+    cut_windows(ctx)
+    return save(surface, 'neon'), '#ff8be6'
+
+
+def frame_retro():
+    surface, ctx = new_canvas()
+    body(ctx, '#fff1d6', '#5b3416', 6)
+    x0, y0, x1, y1 = BODY
+    stripes = ['#e2502a', '#f08a24', '#f5b72e', '#7a4a1f']
+    # 70s stripes down each side, swinging round the corners at the top
+    for side in (-1, 1):
+        for index, colour in enumerate(stripes):
+            offset = 22 + index * 12
+            x = x0 + offset if side < 0 else x1 - offset
+            ctx.move_to(x, y1 - 40)
+            ctx.line_to(x, y0 + 90)
+            ctx.curve_to(x, y0 + 40, 500 + side * 120, y0 + offset + 10, 500, y0 + offset + 10)
+            ctx.set_source_rgba(*rgb(colour))
+            ctx.set_line_width(9)
+            ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+            ctx.stroke()
+    # a small sun in the middle of the arch
+    for ring, colour in enumerate(['#e2502a', '#f08a24', '#f5b72e']):
+        ctx.arc(500, y0 + 4, 46 - ring * 13, math.pi, 2 * math.pi)
+        ctx.close_path()
+        ctx.set_source_rgba(*rgb(colour))
+        ctx.fill()
+    window_rims(ctx, '#5b3416', 5, 8)
+    caption_band(ctx, '#ffe2b0', '#5b3416')
+    cut_windows(ctx)
+    return save(surface, 'retro'), '#5b3416'
+
+
+def frame_hearts():
+    surface, ctx = new_canvas()
+    blush = cairo.LinearGradient(BODY[0], BODY[1], BODY[2], BODY[3])
+    blush.add_color_stop_rgba(0, *rgb('#ffd1e1'))
+    blush.add_color_stop_rgba(1, *rgb('#ff9fc0'))
+    body(ctx, blush, '#ffffff', 8)
+    colours = ['#ffffff', '#e8336f', '#ff6f9c', '#ffffff', '#b81e57']
+    for index, (x, y, rnd) in enumerate(margin_points(1404, 70, pad=22)):
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.rotate(rnd.uniform(-0.4, 0.4))
+        heart(ctx, 0, 0, rnd.uniform(14, 26))
+        ctx.set_source_rgba(*rgb(colours[index % len(colours)]))
+        ctx.fill()
+        ctx.restore()
+    window_rims(ctx, '#ffffff', 9, 8)
+    caption_band(ctx, '#fff4f8')
+    cut_windows(ctx)
+    return save(surface, 'hartjes'), '#b81e57'
+
+
+def flute(ctx, x, y, tilt, fill):
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(tilt)
+    # bowl
+    ctx.move_to(-22, -70)
+    ctx.line_to(22, -70)
+    ctx.curve_to(22, -10, 12, 8, 0, 10)
+    ctx.curve_to(-12, 8, -22, -10, -22, -70)
+    ctx.close_path()
+    ctx.set_source_rgba(1, 1, 1, 0.55)
+    ctx.fill_preserve()
+    ctx.set_source_rgba(*rgb('#b8892c'))
+    ctx.set_line_width(3)
+    ctx.stroke()
+    # the wine in it
+    ctx.move_to(-19, -48)
+    ctx.line_to(19, -48)
+    ctx.curve_to(19, -8, 10, 6, 0, 7)
+    ctx.curve_to(-10, 6, -19, -8, -19, -48)
+    ctx.close_path()
+    ctx.set_source_rgba(*rgb(fill))
+    ctx.fill()
+    # stem and foot
+    ctx.move_to(0, 10)
+    ctx.line_to(0, 56)
+    ctx.set_line_width(4)
+    ctx.set_source_rgba(*rgb('#b8892c'))
+    ctx.stroke()
+    ctx.save()
+    ctx.translate(0, 58)
+    ctx.scale(20, 5)
+    ctx.arc(0, 0, 1, 0, 2 * math.pi)
+    ctx.restore()
+    ctx.fill()
+    ctx.restore()
+
+
+def frame_champagne():
+    surface, ctx = new_canvas()
+    warm = cairo.LinearGradient(0, BODY[1], 0, BODY[3])
+    warm.add_color_stop_rgba(0, *rgb('#fff4d6'))
+    warm.add_color_stop_rgba(1, *rgb('#f6dc9a'))
+    body(ctx, warm, '#b8892c', 6)
+    for x, y, rnd in margin_points(77, 140, pad=18):
+        ctx.arc(x, y, rnd.uniform(3, 10), 0, 2 * math.pi)
+        ctx.set_source_rgba(1, 1, 1, 0.85)
+        ctx.fill_preserve()
+        ctx.set_source_rgba(*rgb('#d4a948', 0.8))
+        ctx.set_line_width(1.6)
+        ctx.stroke()
+    ctx.save()
+    ctx.translate(500, 120)
+    ctx.scale(1.6, 1.6)
+    flute(ctx, -38, 0, -0.28, '#f6c94a')
+    flute(ctx, 38, 0, 0.28, '#f6c94a')
+    ctx.restore()
+    for dx, dy, r in [(0, -2, 6), (-14, -20, 4), (16, -24, 5), (2, -40, 3)]:
+        ctx.arc(500 + dx * 1.6, 0 + 26 + dy * 1.4, r * 1.5, 0, 2 * math.pi)
+        ctx.set_source_rgba(*rgb('#f6c94a'))
+        ctx.fill()
+    window_rims(ctx, '#ffffff', 8, 6)
+    caption_band(ctx, '#fffaf0', '#d4a948')
+    cut_windows(ctx)
+    return save(surface, 'champagne'), '#7a5a1a'
+
+
+def frame_disco():
+    surface, ctx = new_canvas()
+    body(ctx, '#160c22')
+    rnd = random.Random(70)
+    for x, y, rnd2 in margin_points(71, 120, pad=14):
+        ctx.arc(x, y, rnd2.uniform(3, 9), 0, 2 * math.pi)
+        ctx.set_source_rgba(*rgb(rnd2.choice(['#ff6fd8', '#6ff0ff', '#fff36a', '#9d7bff', '#ffffff']), 0.8))
+        ctx.fill()
+    # the ball, hanging over the top edge
+    cx, cy, r = 500, 104, 88
+    ctx.move_to(cx, 0)
+    ctx.line_to(cx, cy - r)
+    ctx.set_source_rgba(0.85, 0.85, 0.9, 1)
+    ctx.set_line_width(3)
+    ctx.stroke()
+    tile = 13
+    # the mirror tiles are clipped to a round ball with a soft shade, so it
+    # reads as a sphere and not as a grid of squares
+    ctx.save()
+    ctx.arc(cx, cy, r, 0, 2 * math.pi)
+    ctx.clip()
+    ctx.arc(cx, cy, r, 0, 2 * math.pi)
+    ctx.set_source_rgba(0.35, 0.35, 0.42, 1)
+    ctx.fill()
+    for ty in range(-r, r, tile):
+        for tx in range(-r, r, tile):
+            light = 0.45 + 0.5 * max(0, -(tx + ty) / (2 * r)) + rnd.uniform(-0.15, 0.15)
+            ctx.rectangle(cx + tx + 1, cy + ty + 1, tile - 2, tile - 2)
+            ctx.set_source_rgba(light, light, min(1, light + 0.08), 1)
+            ctx.fill()
+    shade = cairo.RadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.1, cx, cy, r)
+    shade.add_color_stop_rgba(0, 1, 1, 1, 0.25)
+    shade.add_color_stop_rgba(0.7, 0, 0, 0, 0)
+    shade.add_color_stop_rgba(1, 0, 0, 0, 0.45)
+    ctx.arc(cx, cy, r, 0, 2 * math.pi)
+    ctx.set_source(shade)
+    ctx.fill()
+    ctx.restore()
+    for sx, sy, size in [(cx - 40, cy - 40, 16), (cx + 50, cy - 10, 10)]:
+        sparkle(ctx, sx, sy, size)
+        ctx.set_source_rgba(1, 1, 1, 1)
+        ctx.fill()
+    window_rims(ctx, '#c9c9d6', 4, 6)
+    caption_band(ctx, '#21142f', '#c9c9d6')
+    cut_windows(ctx)
+    return save(surface, 'discobal'), '#e8e4f4'
+
+
+def burst(ctx, x, y, radius, colour, rays=14):
+    for ray in range(rays):
+        angle = ray * 2 * math.pi / rays
+        inner, outer = radius * 0.25, radius
+        ctx.move_to(x + math.cos(angle) * inner, y + math.sin(angle) * inner)
+        ctx.line_to(x + math.cos(angle) * outer, y + math.sin(angle) * outer)
+        ctx.set_source_rgba(*rgb(colour))
+        ctx.set_line_width(max(2, radius / 14))
+        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        ctx.stroke()
+        ctx.arc(x + math.cos(angle) * (outer + radius * 0.12), y + math.sin(angle) * (outer + radius * 0.12), max(2, radius / 12), 0, 2 * math.pi)
+        ctx.fill()
+
+
+def frame_fireworks():
+    surface, ctx = new_canvas()
+    sky = cairo.LinearGradient(0, BODY[1], 0, BODY[3])
+    sky.add_color_stop_rgba(0, *rgb('#0b1638'))
+    sky.add_color_stop_rgba(1, *rgb('#1d2f6b'))
+    body(ctx, sky)
+    colours = ['#ffd86b', '#ff5c8a', '#6ff0ff', '#b38cff', '#7dff9c']
+    for index, (x, y) in enumerate([(320, 150), (500, 105), (680, 150), (200, 380), (800, 640), (198, 900),
+                                     (802, 1150), (200, 1420), (800, 1700), (200, 1700)]):
+        burst(ctx, x, y, 44 if y < 200 else 22, colours[index % len(colours)])
+    for x, y, rnd in margin_points(12, 60, pad=12):
+        ctx.arc(x, y, rnd.uniform(1, 2.4), 0, 2 * math.pi)
+        ctx.set_source_rgba(1, 1, 1, 0.9)
+        ctx.fill()
+    window_rims(ctx, '#ffd86b', 3, 4)
+    caption_band(ctx, '#101d45', '#ffd86b')
+    cut_windows(ctx)
+    return save(surface, 'vuurwerk'), '#ffd86b'
+
+
+def party_hat(ctx, x, y, size, tilt, colour, stripe):
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(tilt)
+    ctx.move_to(0, -size)
+    ctx.line_to(size * 0.5, size * 0.35)
+    ctx.line_to(-size * 0.5, size * 0.35)
+    ctx.close_path()
+    ctx.set_source_rgba(*rgb(colour))
+    ctx.fill_preserve()
+    ctx.save()
+    ctx.clip()
+    for k in range(-3, 4):
+        ctx.move_to(-size, k * size * 0.32)
+        ctx.line_to(size, k * size * 0.32 - size * 0.4)
+        ctx.set_source_rgba(*rgb(stripe))
+        ctx.set_line_width(size * 0.11)
+        ctx.stroke()
+    ctx.restore()
+    ctx.new_path()
+    ctx.arc(0, -size, size * 0.14, 0, 2 * math.pi)
+    ctx.set_source_rgba(*rgb(stripe))
+    ctx.fill()
+    ctx.restore()
+
+
+def frame_hats():
+    surface, ctx = new_canvas()
+    body(ctx, '#ffe15c', '#7a2a5a', 6)
+    combos = [('#ff4f8b', '#ffffff'), ('#3db8ff', '#ffe15c'), ('#8a6cff', '#ffffff'), ('#2fcf96', '#ff4f8b')]
+    spots = [(198, 380, -0.2), (802, 560, 0.25), (200, 820, 0.15), (800, 1060, -0.2), (198, 1300, -0.1), (802, 1450, 0.2), (200, 1690, 0.1), (800, 1690, -0.15)]
+    for index, (x, y, tilt) in enumerate(spots):
+        party_hat(ctx, x, y, 22, tilt, *combos[index % len(combos)])
+    party_hat(ctx, 430, 118, 56, -0.35, '#ff4f8b', '#ffffff')
+    party_hat(ctx, 570, 118, 56, 0.35, '#3db8ff', '#ffe15c')
+    # curly streamers between them
+    for side in (-1, 1):
+        ctx.move_to(500, 150)
+        for step in range(1, 30):
+            t = step / 29
+            ctx.line_to(500 + side * t * 220, 150 + math.sin(t * 14) * 14)
+        ctx.set_source_rgba(*rgb('#7a2a5a'))
+        ctx.set_line_width(4)
+        ctx.stroke()
+    window_rims(ctx, '#7a2a5a', 5, 6)
+    caption_band(ctx, '#fff6c8', '#7a2a5a')
+    cut_windows(ctx)
+    return save(surface, 'feesthoedjes'), '#7a2a5a'
+
+
+def frame_garlands():
+    surface, ctx = new_canvas()
+    body(ctx, '#fffdf8', '#2a1424', 5)
+    colours = ['#ff4f8b', '#ffc23d', '#3db8ff', '#2fcf96', '#8a6cff']
+    x0, x1 = BODY[0] + 8, BODY[2] - 8
+    for row, (y, sag, colour) in enumerate([(150, 40, '#ff4f8b'), (166, 30, '#3db8ff')]):
+        ctx.move_to(x0, y - 10)
+        ctx.curve_to(x0 + 160, y + sag, x1 - 160, y + sag, x1, y - 10)
+        ctx.set_source_rgba(*rgb(colour))
+        ctx.set_line_width(8)
+        ctx.stroke()
+    # flags on the top line
+    for index in range(11):
+        t = (index + 0.5) / 11
+        x = x0 + (x1 - x0) * t
+        y = 140 + 4 * 40 * t * (1 - t) * 0.75
+        ctx.move_to(x - 20, y)
+        ctx.line_to(x + 20, y)
+        ctx.line_to(x, y + 36)
+        ctx.close_path()
+        ctx.set_source_rgba(*rgb(colours[index % len(colours)]))
+        ctx.fill()
+    # paper chains down the sides
+    for side_x in (198, 802):
+        for index, y in enumerate(range(240, 1740, 34)):
+            ctx.save()
+            ctx.translate(side_x, y)
+            ctx.scale(10, 18) if index % 2 == 0 else ctx.scale(6, 18)
+            ctx.arc(0, 0, 1, 0, 2 * math.pi)
+            ctx.restore()
+            ctx.set_source_rgba(*rgb(colours[index % len(colours)]))
+            ctx.set_line_width(4)
+            ctx.stroke()
+    window_rims(ctx, '#2a1424', 3, 4)
+    caption_band(ctx, '#fff1f6', '#2a1424')
+    cut_windows(ctx)
+    return save(surface, 'slingers'), '#2a1424'
+
+
+def flower(ctx, x, y, size, petal, middle, petals=5, turn=0.0):
+    for k in range(petals):
+        angle = turn + k * 2 * math.pi / petals
+        ctx.save()
+        ctx.translate(x + math.cos(angle) * size * 0.55, y + math.sin(angle) * size * 0.55)
+        ctx.rotate(angle)
+        ctx.scale(size * 0.55, size * 0.36)
+        ctx.arc(0, 0, 1, 0, 2 * math.pi)
+        ctx.restore()
+        ctx.set_source_rgba(*rgb(petal))
+        ctx.fill()
+    ctx.arc(x, y, size * 0.3, 0, 2 * math.pi)
+    ctx.set_source_rgba(*rgb(middle))
+    ctx.fill()
+
+
+def leaf(ctx, x, y, size, angle, colour):
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(angle)
+    ctx.move_to(0, 0)
+    ctx.curve_to(size * 0.4, -size * 0.35, size * 0.8, -size * 0.2, size, 0)
+    ctx.curve_to(size * 0.8, size * 0.2, size * 0.4, size * 0.35, 0, 0)
+    ctx.set_source_rgba(*rgb(colour))
+    ctx.fill()
+    ctx.restore()
+
+
+def frame_flowers():
+    surface, ctx = new_canvas()
+    body(ctx, '#fdeef2', '#e8a6bb', 4)
+    rnd = random.Random(15)
+    clusters = [(230, 150, 1.9), (500, 120, 1.3), (770, 150, 1.9), (198, 430, 0.8), (802, 600, 0.8), (198, 760, 0.8), (802, 920, 0.8), (198, 1090, 0.8), (802, 1260, 0.8), (198, 1420, 0.8), (230, 1720, 1.7), (770, 1720, 1.7)]
+    for x, y, scale in clusters:
+        for k in range(5):
+            leaf(ctx, x, y, 46 * scale, rnd.uniform(0, 2 * math.pi), '#8fbf8a')
+        for k in range(3):
+            flower(ctx, x + rnd.uniform(-30, 30) * scale, y + rnd.uniform(-26, 26) * scale, rnd.uniform(18, 28) * scale,
+                   rnd.choice(['#ffffff', '#f7a8c0', '#f48aa8', '#ffd6e2']), '#f6c94a', turn=rnd.uniform(0, 1))
+    window_rims(ctx, '#ffffff', 9, 8)
+    caption_band(ctx, '#ffffff')
+    cut_windows(ctx)
+    return save(surface, 'bloemen'), '#8a3a5a'
+
+
+def frame_polaroid():
+    surface, ctx = new_canvas()
+    x0, y0, x1, y1 = BODY
+    # a soft shadow under clean white card
+    for k in range(10):
+        rounded(ctx, x0 - k + 4, y0 - k + 8, x1 - x0 + k * 2, y1 - y0 + k * 2, 14 + k)
+        ctx.set_source_rgba(0, 0, 0, 0.012)
+        ctx.fill()
+    body(ctx, '#ffffff', '#e6e1e4', 2, radius=12)
+    for x, y, w, h in WINDOWS:
+        ctx.rectangle(x - 1.5, y - 1.5, w + 3, h + 3)
+        ctx.set_source_rgba(*rgb('#d8d2d6'))
+        ctx.set_line_width(1.5)
+        ctx.stroke()
+    cut_windows(ctx)
+    return save(surface, 'polaroid'), '#2b2b2b'
+
+
+def frame_sixties():
+    surface, ctx = new_canvas()
+    body(ctx, '#2bb3a3', '#1b5c55', 6)
+    rnd = random.Random(1966)
+    big = [(205, 190, 54), (795, 300, 46), (200, 640, 36), (800, 900, 40), (200, 1150, 34), (800, 1420, 38), (205, 1700, 52), (795, 1720, 46), (500, 150, 40), (360, 140, 28), (640, 140, 28)]
+    colours = [('#ff7a3d', '#ffe15c'), ('#ff4f8b', '#ffffff'), ('#ffe15c', '#ff7a3d'), ('#ffffff', '#ff4f8b'), ('#c8ff5c', '#ff7a3d')]
+    for index, (x, y, size) in enumerate(big):
+        petal, middle = colours[index % len(colours)]
+        flower(ctx, x, y, size, petal, middle, petals=6 + index % 2, turn=rnd.uniform(0, 1))
+    window_rims(ctx, '#ffffff', 8, 14)
+    caption_band(ctx, '#ffe9b8', '#1b5c55')
+    cut_windows(ctx)
+    return save(surface, 'sixties'), '#1b5c55'
+
+
+def frame_y2k():
+    surface, ctx = new_canvas()
+    chrome = cairo.LinearGradient(BODY[0], BODY[1], BODY[2], BODY[3])
+    for stop, colour in [(0, '#ff9fe0'), (0.3, '#c9a2ff'), (0.55, '#9fd8ff'), (0.8, '#ffb8f0'), (1, '#b98cff')]:
+        chrome.add_color_stop_rgba(stop, *rgb(colour))
+    body(ctx, chrome, '#ffffff', 8, radius=40)
+    for index, (x, y, rnd) in enumerate(margin_points(2000, 46, pad=26)):
+        if index % 3 == 0:
+            ctx.arc(x, y, rnd.uniform(8, 14), 0, 2 * math.pi)
+            ctx.set_source_rgba(1, 1, 1, 0.35)
+            ctx.fill_preserve()
+            ctx.set_source_rgba(1, 1, 1, 0.9)
+            ctx.set_line_width(2)
+            ctx.stroke()
+        else:
+            sparkle(ctx, x, y, rnd.uniform(9, 16))
+            ctx.set_source_rgba(1, 1, 1, 0.95)
+            ctx.fill()
+    for x, y, w, h in WINDOWS:
+        rounded(ctx, x - 9, y - 9, w + 18, h + 18, 22)
+        ctx.set_source_rgba(1, 1, 1, 1)
+        ctx.fill()
+    caption_band(ctx, '#ffffff')
+    ctx.save()
+    ctx.set_operator(cairo.OPERATOR_CLEAR)
+    for x, y, w, h in WINDOWS:
+        rounded(ctx, x, y, w, h, 16)
+    ctx.fill()
+    ctx.restore()
+    return save(surface, 'y2k'), '#7a2bbf'
+
+
+def frame_film():
+    surface, ctx = new_canvas()
+    body(ctx, '#111111', None, radius=6)
+    x0, y0, x1, y1 = BODY
+    for side_x in (x0 + 20, x1 - 44):
+        for y in range(y0 + 18, y1 - 30, 46):
+            rounded(ctx, side_x, y, 24, 28, 5)
+            ctx.set_source_rgba(*rgb('#f4efe6'))
+            ctx.fill()
+    ctx.select_font_face('DejaVu Sans Mono', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+    ctx.set_font_size(18)
+    ctx.set_source_rgba(*rgb('#f2b134'))
+    for index, (x, y, w, h) in enumerate(WINDOWS):
+        ctx.move_to(x + 4, y + h + 20)
+        ctx.show_text(f'{index + 1}A  ▸  KODAK 2027')
+    caption_band(ctx, '#1c1c1c', None)
+    cut_windows(ctx)
+    return save(surface, 'filmstrip'), '#f4efe6'
+
+
+def frame_big_cake():
+    surface, ctx = new_canvas()
+    body(ctx, '#d9f5ea', '#2f7a63', 5)
+    for x, y, rnd in margin_points(20, 70, pad=16):
+        if y > 1500:
+            continue
+        ctx.arc(x, y, rnd.uniform(3, 6), 0, 2 * math.pi)
+        ctx.set_source_rgba(*rgb(rnd.choice(['#ff4f8b', '#ffc23d', '#3db8ff', '#8a6cff'])))
+        ctx.fill()
+    window_rims(ctx, '#ffffff', 7, 6)
+    # the cake is the caption band: the words go on its bottom tier
+    plate_y = 1752
+    tiers = [(196, 1600, 608, 146, '#ff9fc0', '#fff4f8'), (300, 1536, 400, 70, '#fff1d6', '#ff9fc0')]
+    for x, y, w, h, sponge, icing in tiers:
+        rounded(ctx, x, y, w, h, 14)
+        ctx.set_source_rgba(*rgb(sponge))
+        ctx.fill()
+        # icing with drips
+        ctx.move_to(x, y + 14)
+        ctx.arc(x + 14, y + 14, 14, math.pi, 1.5 * math.pi)
+        ctx.line_to(x + w - 14, y)
+        ctx.arc(x + w - 14, y + 14, 14, 1.5 * math.pi, 2 * math.pi)
+        drips = 9
+        for k in range(drips, -1, -1):
+            dx = x + w * k / drips
+            ctx.line_to(dx, y + 18 + (22 if k % 2 else 6))
+        ctx.close_path()
+        ctx.set_source_rgba(*rgb(icing))
+        ctx.fill()
+    rounded(ctx, 180, plate_y - 10, 640, 14, 7)
+    ctx.set_source_rgba(*rgb('#ffffff'))
+    ctx.fill()
+    for index, x in enumerate(range(380, 640, 52)):
+        rounded(ctx, x - 5, 1506, 10, 32, 3)
+        ctx.set_source_rgba(*rgb(['#3db8ff', '#ffc23d', '#8a6cff', '#2fcf96', '#ff4f8b'][index % 5]))
+        ctx.fill()
+        ctx.move_to(x, 1488)
+        ctx.curve_to(x - 8, 1498, x - 4, 1506, x, 1506)
+        ctx.curve_to(x + 4, 1506, x + 8, 1498, x, 1488)
+        ctx.set_source_rgba(*rgb('#ffb02e'))
+        ctx.fill()
+    cut_windows(ctx)
+    return save(surface, 'taart'), '#7a1d3d'
+
+
+def number_balloon(ctx, text, x, y, size, colours):
+    """a foil number balloon: the digits set heavy, filled with a metallic
+    gradient, with a white rim and a shine"""
+    ctx.select_font_face('Poppins', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+    ctx.set_font_size(size)
+    x_bearing, _, text_width, _, _, _ = ctx.text_extents(text)
+    ctx.move_to(x - text_width / 2 - x_bearing, y)
+    ctx.text_path(text)
+    path = ctx.copy_path()
+    ctx.set_source_rgba(1, 1, 1, 1)
+    ctx.set_line_width(14)
+    ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+    ctx.stroke()
+    ctx.append_path(path)
+    foil = cairo.LinearGradient(x - text_width / 2, y - size * 0.8, x + text_width / 2, y)
+    for stop, colour in zip([0, 0.35, 0.6, 1], colours):
+        foil.add_color_stop_rgba(stop, *rgb(colour))
+    ctx.set_source(foil)
+    ctx.fill()
+    # streaks of light across the foil
+    ctx.save()
+    ctx.append_path(path)
+    ctx.clip()
+    for k in range(3):
+        sx = x - text_width / 2 + text_width * (0.15 + k * 0.33)
+        ctx.move_to(sx, y - size)
+        ctx.line_to(sx - 40, y + 10)
+        ctx.set_source_rgba(1, 1, 1, 0.35)
+        ctx.set_line_width(10)
+        ctx.stroke()
+    ctx.restore()
 
 
 def frame_femke():
-    g = Grid()
-    strip_body(g, '#f8c9d6', '#f4b7c8', '#7a1d3d', '#fff6f8', '#fde4ec')
-    for i, y in enumerate(range(52, 296, 22)):
-        sprite(g, HEART, 37, y + (i % 2) * 6, ['#ff5c8a', '#ffffff', '#c86bd6'][i % 3])
-        sprite(g, HEART, 158, y + 11 - (i % 2) * 6, ['#ffffff', '#ff5c8a', '#ffb23f'][i % 3])
-    sprite(g, SPARK, 38, 318, '#ffffff'); sprite(g, SPARK, 159, 330, '#ffffff')
-    balloon(g, 52, 18, 8, 10, '#c89cf0', '#7a1d3d', 12, 1)
-    balloon(g, 148, 16, 8, 10, '#8fdcc2', '#7a1d3d', 14, 3)
-    m2, w2 = digits('2', 74, 2, 30, '#ff5c8a', '#7a1d3d', g)
-    m6, w6 = digits('6', 102, 2, 30, '#ffb23f', '#7a1d3d', g)
-    cut_windows(g)
-    return finish(g, 'femke-26')
+    surface, ctx = new_canvas()
+    blush = cairo.LinearGradient(0, BODY[1], 0, BODY[3])
+    blush.add_color_stop_rgba(0, *rgb('#ffe1ea'))
+    blush.add_color_stop_rgba(1, *rgb('#ffc2d4'))
+    body(ctx, blush, '#ffffff', 8)
+    for index, (x, y, rnd) in enumerate(margin_points(2600, 60, pad=22)):
+        heart(ctx, x, y, rnd.uniform(12, 20))
+        ctx.set_source_rgba(*rgb(['#ffffff', '#ff5c8a', '#ffb23f'][index % 3]))
+        ctx.fill()
+    balloon(ctx, 262, 96, 40, 50, '#c89cf0', string_to=(300, 196), tilt=-0.2)
+    balloon(ctx, 738, 96, 40, 50, '#8fdcc2', string_to=(700, 196), tilt=0.2)
+    number_balloon(ctx, '26', 500, 192, 190, ['#ffb0cb', '#ff4f8b', '#ff8fb4', '#d92e6b'])
+    window_rims(ctx, '#ffffff', 9, 8)
+    caption_band(ctx, '#fff4f8')
+    cut_windows(ctx)
+    return save(surface, 'femke-26'), '#b81e57'
 
 
 def frame_tom():
-    g = Grid()
-    strip_body(g, '#1d2b4f', '#22325b', '#0b1226', '#f4d27a', '#16223f')
-    scatter(g, ['#f4d27a', '#d8dde6', '#f4d27a', '#3aa6a0'], 150, 60)
-    for i, y in enumerate(range(58, 300, 34)):
-        sprite(g, STAR, 37 + (i % 2) * 2, y, '#f4d27a')
-        sprite(g, STAR, 157 + (i % 2) * 2, y + 17, '#f4d27a')
-    balloon(g, 52, 17, 8, 10, '#d8455a', '#0b1226', 13, 2)
-    balloon(g, 148, 18, 8, 10, '#3aa6a0', '#0b1226', 12, 5)
-    digits('6', 74, 2, 30, '#f4c542', '#0b1226', g)
-    digits('0', 102, 2, 30, '#d8dde6', '#0b1226', g)
-    cut_windows(g)
-    return finish(g, 'tom-60')
-
-
-def frame_samen():
-    g = Grid()
-    strip_body(g, '#fff3dc', None, '#5a2a44', '#ffffff', '#ffe7c4')
-    scatter(g, ['#ff5c8a', '#ffc33d', '#5ab8ff', '#8a6cff', '#3fc99a'], 260, 2660)
-    bunting(g, 29, ['#ff5c8a', '#ffc33d', '#5ab8ff', '#3fc99a', '#8a6cff'], '#5a2a44')
-    cake(g, 100, 6, '#5a2a44')
-    balloon(g, 50, 15, 8, 10, '#ff5c8a', '#5a2a44', 11, 0)
-    balloon(g, 150, 15, 8, 10, '#ffc33d', '#5a2a44', 11, 4)
-    sprite(g, SPARK, 70, 6, '#ffc33d'); sprite(g, SPARK, 128, 10, '#ff5c8a')
-    cut_windows(g)
-    return finish(g, 'samen')
+    surface, ctx = new_canvas()
+    navy = cairo.LinearGradient(0, BODY[1], 0, BODY[3])
+    navy.add_color_stop_rgba(0, *rgb('#1d2b4f'))
+    navy.add_color_stop_rgba(1, *rgb('#2a3c6b'))
+    body(ctx, navy, '#f4d27a', 5)
+    for index, (x, y, rnd) in enumerate(margin_points(60, 70, pad=22)):
+        if index % 2:
+            star(ctx, x, y, rnd.uniform(8, 13), rnd.uniform(3.5, 5.5))
+        else:
+            ctx.arc(x, y, rnd.uniform(2, 4), 0, 2 * math.pi)
+        ctx.set_source_rgba(*rgb('#f4d27a'))
+        ctx.fill()
+    balloon(ctx, 262, 96, 40, 50, '#d8455a', string_to=(300, 196), tilt=-0.2)
+    balloon(ctx, 738, 96, 40, 50, '#3aa6a0', string_to=(700, 196), tilt=0.2)
+    number_balloon(ctx, '60', 500, 192, 190, ['#fff1b8', '#f4c542', '#ffe58a', '#b8892c'])
+    window_rims(ctx, '#f4d27a', 4, 4)
+    caption_band(ctx, '#16223f', '#f4d27a')
+    cut_windows(ctx)
+    return save(surface, 'tom-60'), '#f4d27a'
 
 
 def entry(id_, name, ink, top):
+    x0, y0, x1, y1 = BODY
     return {
         'id': id_, 'name': name, 'kind': 'strip', 'src': f'/frames/{id_}.png', 'background': None, 'ink': ink,
-        'art': {'left': BODY[0] * P - P, 'top': BODY[1] * P - P, 'width': (BODY[2] - BODY[0] + 2) * P,
-                'height': (BODY[3] - BODY[1] + 2) * P, 'source': {'width': GW * P, 'height': GH * P},
-                'bleedTop': BODY[1] * P - P - top},
-        'windows': [{'x': x0 * P, 'y': y0 * P, 'width': (x1 - x0) * P, 'height': (y1 - y0) * P}
-                    for x0, y0, x1, y1 in WINDOWS],
-        'caption': CAPTION_Y * P,
+        'art': {'left': x0, 'top': y0, 'width': x1 - x0, 'height': y1 - y0,
+                'source': {'width': W, 'height': H}, 'bleedTop': max(0, y0 - top)},
+        'windows': [{'x': x, 'y': y, 'width': w, 'height': h} for x, y, w, h in WINDOWS],
+        'caption': CAPTION_Y,
         'captionScale': 0.82,
     }
 
 
-items = [
-    entry('samen', 'samen', '#5a2a44', frame_samen()),
-    entry('femke-26', 'Femke 26', '#7a1d3d', frame_femke()),
-    entry('tom-60', 'Tom 60', '#f4d27a', frame_tom()),
+frames = [
+    ('confetti', 'confetti', frame_confetti),
+    ('femke-26', 'Femke 26', frame_femke),
+    ('tom-60', 'Tom 60', frame_tom),
+    ('ballonnen', 'ballonnen', frame_balloons),
+    ('goud', 'goud', frame_gold),
+    ('hartjes', 'hartjes', frame_hearts),
+    ('neon', 'neon', frame_neon),
+    ('retro', "jaren '70", frame_retro),
+    ('champagne', 'champagne', frame_champagne),
+    ('discobal', 'discobal', frame_disco),
+    ('vuurwerk', 'vuurwerk', frame_fireworks),
+    ('feesthoedjes', 'feesthoedjes', frame_hats),
+    ('slingers', 'slingers', frame_garlands),
+    ('bloemen', 'bloemen', frame_flowers),
+    ('polaroid', 'polaroid', frame_polaroid),
+    ('sixties', "jaren '60", frame_sixties),
+    ('y2k', 'Y2K', frame_y2k),
+    ('filmstrip', 'filmstrip', frame_film),
+    ('taart', 'grote taart', frame_big_cake),
 ]
+
+items = []
+for id_, name, draw in frames:
+    top, ink = draw()
+    items.append(entry(id_, name, ink, top))
 with open(os.path.join(OUT, 'manifest.json'), 'w') as f:
     json.dump({'items': items}, f, indent=2)
     f.write('\n')
-print('wrote', ', '.join(i['id'] for i in items))
+print('frames:', ', '.join(item['id'] for item in items))

@@ -1,22 +1,22 @@
 {
   "items": [
     {
-      "id": "samen",
-      "name": "samen",
+      "id": "confetti",
+      "name": "confetti",
       "kind": "strip",
-      "src": "/frames/samen.png",
+      "src": "/frames/confetti.png",
       "background": null,
-      "ink": "#5a2a44",
+      "ink": "#2a1424",
       "art": {
-        "left": 165,
-        "top": 125,
-        "width": 670,
-        "height": 1640,
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
         "source": {
           "width": 1000,
           "height": 1800
         },
-        "bleedTop": 115
+        "bleedTop": 3
       },
       "windows": [
         {
@@ -53,17 +53,17 @@
       "kind": "strip",
       "src": "/frames/femke-26.png",
       "background": null,
-      "ink": "#7a1d3d",
+      "ink": "#b81e57",
       "art": {
-        "left": 165,
-        "top": 125,
-        "width": 670,
-        "height": 1640,
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
         "source": {
           "width": 1000,
           "height": 1800
         },
-        "bleedTop": 120
+        "bleedTop": 87
       },
       "windows": [
         {
@@ -102,15 +102,767 @@
       "background": null,
       "ink": "#f4d27a",
       "art": {
-        "left": 165,
-        "top": 125,
-        "width": 670,
-        "height": 1640,
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
         "source": {
           "width": 1000,
           "height": 1800
         },
-        "bleedTop": 120
+        "bleedTop": 87
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    },
+    {
+      "id": "ballonnen",
+      "name": "ballonnen",
+      "kind": "strip",
+      "src": "/frames/ballonnen.png",
+      "background": null,
+      "ink": "#1f3a6b",
+      "art": {
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 130
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    },
+    {
+      "id": "goud",
+      "name": "goud",
+      "kind": "strip",
+      "src": "/frames/goud.png",
+      "background": null,
+      "ink": "#f3d27a",
+      "art": {
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 0
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    },
+    {
+      "id": "hartjes",
+      "name": "hartjes",
+      "kind": "strip",
+      "src": "/frames/hartjes.png",
+      "background": null,
+      "ink": "#b81e57",
+      "art": {
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 4
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    },
+    {
+      "id": "neon",
+      "name": "neon",
+      "kind": "strip",
+      "src": "/frames/neon.png",
+      "background": null,
+      "ink": "#ff8be6",
+      "art": {
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 0
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    },
+    {
+      "id": "retro",
+      "name": "jaren '70",
+      "kind": "strip",
+      "src": "/frames/retro.png",
+      "background": null,
+      "ink": "#5b3416",
+      "art": {
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 42
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    },
+    {
+      "id": "champagne",
+      "name": "champagne",
+      "kind": "strip",
+      "src": "/frames/champagne.png",
+      "background": null,
+      "ink": "#7a5a1a",
+      "art": {
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 130
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    },
+    {
+      "id": "discobal",
+      "name": "discobal",
+      "kind": "strip",
+      "src": "/frames/discobal.png",
+      "background": null,
+      "ink": "#e8e4f4",
+      "art": {
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 130
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    },
+    {
+      "id": "vuurwerk",
+      "name": "vuurwerk",
+      "kind": "strip",
+      "src": "/frames/vuurwerk.png",
+      "background": null,
+      "ink": "#ffd86b",
+      "art": {
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 77
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    },
+    {
+      "id": "feesthoedjes",
+      "name": "feesthoedjes",
+      "kind": "strip",
+      "src": "/frames/feesthoedjes.png",
+      "background": null,
+      "ink": "#7a2a5a",
+      "art": {
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 73
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    },
+    {
+      "id": "slingers",
+      "name": "slingers",
+      "kind": "strip",
+      "src": "/frames/slingers.png",
+      "background": null,
+      "ink": "#2a1424",
+      "art": {
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 3
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    },
+    {
+      "id": "bloemen",
+      "name": "bloemen",
+      "kind": "strip",
+      "src": "/frames/bloemen.png",
+      "background": null,
+      "ink": "#8a3a5a",
+      "art": {
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 70
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    },
+    {
+      "id": "polaroid",
+      "name": "polaroid",
+      "kind": "strip",
+      "src": "/frames/polaroid.png",
+      "background": null,
+      "ink": "#2b2b2b",
+      "art": {
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 1
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    },
+    {
+      "id": "sixties",
+      "name": "jaren '60",
+      "kind": "strip",
+      "src": "/frames/sixties.png",
+      "background": null,
+      "ink": "#1b5c55",
+      "art": {
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 22
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    },
+    {
+      "id": "y2k",
+      "name": "Y2K",
+      "kind": "strip",
+      "src": "/frames/y2k.png",
+      "background": null,
+      "ink": "#7a2bbf",
+      "art": {
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 4
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    },
+    {
+      "id": "filmstrip",
+      "name": "filmstrip",
+      "kind": "strip",
+      "src": "/frames/filmstrip.png",
+      "background": null,
+      "ink": "#f4efe6",
+      "art": {
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 0
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    },
+    {
+      "id": "taart",
+      "name": "grote taart",
+      "kind": "strip",
+      "src": "/frames/taart.png",
+      "background": null,
+      "ink": "#7a1d3d",
+      "art": {
+        "left": 170,
+        "top": 130,
+        "width": 660,
+        "height": 1630,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 3
       },
       "windows": [
         {

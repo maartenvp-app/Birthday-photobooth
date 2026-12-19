@@ -89,7 +89,7 @@ export async function loadFrames(): Promise<Frame[]> {
           : (frame.caption - (frame.art?.top ?? 0)) * artScale(frame.art),
       captionScale: (frame.captionScale ?? 1) * artScale(frame.art),
     }))
-  return [...normalised, ...PAPER_FRAMES]
+  return normalised
 }
 
 // the whole set lives in public/stickers so swapping in hand-drawn art is a

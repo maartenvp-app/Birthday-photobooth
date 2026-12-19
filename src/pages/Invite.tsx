@@ -23,8 +23,8 @@ const AUTO_SPIN = 0.32
 const FOLD_MS = 1300
 // the strip's own paper and ink, so what the characters settle into matches the
 // strip waiting on the booth screen
-const STRIP_PAPER = '#fff3dc'
-const STRIP_INK = '#5a2a44'
+const STRIP_PAPER = '#ffffff'
+const STRIP_INK = '#2a1424'
 // the night warms toward the strip's paper as the fold runs, so the strip is
 // arriving in its own light rather than sitting on a black field
 const FOLD_FIELD = '#2a1626'
