@@ -347,6 +347,9 @@ export function Booth() {
             <button className="button" onClick={openBooth}>
               Start de photobooth
             </button>
+            <a className="button quiet gallery-link" href="/galerij">
+              Bekijk de galerij
+            </a>
             <p className="intro-foot">Je strip wordt ook bewaard in de fotogalerij van het feest.</p>
           </div>
 
