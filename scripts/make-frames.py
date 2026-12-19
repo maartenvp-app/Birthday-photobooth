@@ -16,7 +16,9 @@ OUT = os.path.join(HERE, '..', 'public', 'frames')
 W, H = 1000, 1800
 # the strip body and the photo windows, the same as the pixel frames so every
 # frame prints with the same photo layout
-BODY = (170, 130, 830, 1760)
+# the strip runs from near the top of the canvas so the toppers (balloons,
+# glasses, the disco ball) sit on the strip itself; nothing sticks out of it
+BODY = (170, 20, 830, 1760)
 WINDOWS = [(230, 200, 540, 320), (230, 530, 540, 320), (230, 860, 540, 320), (230, 1190, 540, 320)]
 CAPTION_BAND = (230, 1520, 540, 220)
 CAPTION_Y = 1635
@@ -181,7 +183,40 @@ def glow_stroke(ctx, colour, width):
     ctx.new_path()
 
 
+def label(ctx, text, y, size, fill, halo=None, halo_width=10, glow=None, font='Poppins', weight=cairo.FONT_WEIGHT_BOLD):
+    """the two of them, named on the strip itself: set centred in the band
+    above the first photo, with a halo so it reads over confetti"""
+    ctx.select_font_face(font, cairo.FONT_SLANT_NORMAL, weight)
+    ctx.set_font_size(size)
+    x_bearing, y_bearing, width, height, _, _ = ctx.text_extents(text)
+    ctx.move_to(500 - width / 2 - x_bearing, y - height / 2 - y_bearing)
+    ctx.text_path(text)
+    path = ctx.copy_path()
+    if glow:
+        glow_stroke(ctx, glow, 2.2)
+        ctx.append_path(path)
+    if halo:
+        ctx.set_source_rgba(*rgb(halo))
+        ctx.set_line_width(halo_width)
+        ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+        ctx.stroke()
+        ctx.append_path(path)
+    if isinstance(fill, cairo.Pattern):
+        ctx.set_source(fill)
+    else:
+        ctx.set_source_rgba(*rgb(fill))
+    ctx.fill()
+
+
 def save(surface, name):
+    # trim everything to the strip's own shape: a topper may run up to the
+    # edge but never over it
+    ctx = cairo.Context(surface)
+    ctx.set_operator(cairo.OPERATOR_DEST_IN)
+    x0, y0, x1, y1 = BODY
+    rounded(ctx, x0 - 4, y0 - 4, x1 - x0 + 8, y1 - y0 + 8, 30)
+    ctx.set_source_rgba(0, 0, 0, 1)
+    ctx.fill()
     path = os.path.join(OUT, f'{name}.png')
     surface.write_to_png(path)
     # the topmost painted row, for how far the art reaches above the strip
@@ -223,6 +258,7 @@ def frame_confetti():
             star(ctx, 0, 0, 9, 4)
             ctx.fill()
         ctx.restore()
+    label(ctx, 'Femke 26 & Tom 60', 112, 56, '#2a1424', halo='#ffffff', halo_width=14)
     window_rims(ctx, '#2a1424', 4, 4)
     caption_band(ctx, '#fff6dc', '#2a1424')
     cut_windows(ctx)
@@ -244,11 +280,11 @@ def frame_balloons():
             ctx.fill()
     # a bunch of balloons riding over the top edge
     bunch = [
-        (300, 82, 46, 56, '#ff4f8b', -0.18),
-        (392, 58, 48, 58, '#ffc23d', -0.06),
-        (500, 70, 52, 62, '#8a6cff', 0.0),
-        (608, 56, 48, 58, '#2fcf96', 0.08),
-        (700, 84, 46, 56, '#ff7a3d', 0.18),
+        (300, 112, 40, 50, '#ff4f8b', -0.18),
+        (392, 92, 42, 52, '#ffc23d', -0.06),
+        (500, 100, 46, 56, '#8a6cff', 0.0),
+        (608, 90, 42, 52, '#2fcf96', 0.08),
+        (700, 114, 40, 50, '#ff7a3d', 0.18),
     ]
     for x, y, rx, ry, colour, tilt in bunch:
         balloon(ctx, x, y, rx, ry, colour, string_to=(500, 196), tilt=tilt)
@@ -281,6 +317,7 @@ def frame_gold():
             ctx.arc(x, y, rnd.uniform(1.6, 3.4), 0, 2 * math.pi)
         ctx.set_source(gold)
         ctx.fill()
+    label(ctx, '26 · 60', 112, 84, gold, halo='#121014', halo_width=16, font='DejaVu Serif')
     for x, y, w, h in WINDOWS:
         ctx.rectangle(x - 6, y - 6, w + 12, h + 12)
         ctx.set_source(gold)
@@ -306,6 +343,7 @@ def frame_neon():
     for index, (px, py, rnd) in enumerate(margin_points(2000, 40, pad=30)):
         star(ctx, px, py, rnd.uniform(8, 13), rnd.uniform(3.5, 5))
         glow_stroke(ctx, ['#ff4fd8', '#3ff0ff', '#fff36a'][index % 3], 1.8)
+    label(ctx, '26 & 60', 112, 80, '#ffffff', glow='#ff4fd8')
     cut_windows(ctx)
     return save(surface, 'neon'), '#ff8be6'
 
@@ -327,12 +365,7 @@ def frame_retro():
             ctx.set_line_width(9)
             ctx.set_line_cap(cairo.LINE_CAP_ROUND)
             ctx.stroke()
-    # a small sun in the middle of the arch
-    for ring, colour in enumerate(['#e2502a', '#f08a24', '#f5b72e']):
-        ctx.arc(500, y0 + 4, 46 - ring * 13, math.pi, 2 * math.pi)
-        ctx.close_path()
-        ctx.set_source_rgba(*rgb(colour))
-        ctx.fill()
+    label(ctx, '26 & 60', 126, 72, '#e2502a', halo='#fff1d6', halo_width=8)
     window_rims(ctx, '#5b3416', 5, 8)
     caption_band(ctx, '#ffe2b0', '#5b3416')
     cut_windows(ctx)
@@ -354,6 +387,7 @@ def frame_hearts():
         ctx.set_source_rgba(*rgb(colours[index % len(colours)]))
         ctx.fill()
         ctx.restore()
+    label(ctx, 'Femke & Tom', 112, 62, '#b81e57', halo='#ffffff', halo_width=14)
     window_rims(ctx, '#ffffff', 9, 8)
     caption_band(ctx, '#fff4f8')
     cut_windows(ctx)
@@ -412,13 +446,13 @@ def frame_champagne():
         ctx.set_line_width(1.6)
         ctx.stroke()
     ctx.save()
-    ctx.translate(500, 120)
-    ctx.scale(1.6, 1.6)
+    ctx.translate(500, 122)
+    ctx.scale(1.15, 1.15)
     flute(ctx, -38, 0, -0.28, '#f6c94a')
     flute(ctx, 38, 0, 0.28, '#f6c94a')
     ctx.restore()
     for dx, dy, r in [(0, -2, 6), (-14, -20, 4), (16, -24, 5), (2, -40, 3)]:
-        ctx.arc(500 + dx * 1.6, 0 + 26 + dy * 1.4, r * 1.5, 0, 2 * math.pi)
+        ctx.arc(500 + dx * 1.3, 44 + dy * 1.1, r * 1.2, 0, 2 * math.pi)
         ctx.set_source_rgba(*rgb('#f6c94a'))
         ctx.fill()
     window_rims(ctx, '#ffffff', 8, 6)
@@ -592,6 +626,7 @@ def frame_garlands():
             ctx.set_source_rgba(*rgb(colours[index % len(colours)]))
             ctx.set_line_width(4)
             ctx.stroke()
+    label(ctx, 'Femke 26 & Tom 60', 76, 50, '#2a1424', halo='#fffdf8', halo_width=10)
     window_rims(ctx, '#2a1424', 3, 4)
     caption_band(ctx, '#fff1f6', '#2a1424')
     cut_windows(ctx)
@@ -652,6 +687,7 @@ def frame_polaroid():
         ctx.set_source_rgba(0, 0, 0, 0.012)
         ctx.fill()
     body(ctx, '#ffffff', '#e6e1e4', 2, radius=12)
+    label(ctx, 'Femke 26 & Tom 60', 112, 52, '#2b2b2b', font='DejaVu Serif', weight=cairo.FONT_WEIGHT_NORMAL)
     for x, y, w, h in WINDOWS:
         ctx.rectangle(x - 1.5, y - 1.5, w + 3, h + 3)
         ctx.set_source_rgba(*rgb('#d8d2d6'))
@@ -665,11 +701,12 @@ def frame_sixties():
     surface, ctx = new_canvas()
     body(ctx, '#2bb3a3', '#1b5c55', 6)
     rnd = random.Random(1966)
-    big = [(205, 190, 54), (795, 300, 46), (200, 640, 36), (800, 900, 40), (200, 1150, 34), (800, 1420, 38), (205, 1700, 52), (795, 1720, 46), (500, 150, 40), (360, 140, 28), (640, 140, 28)]
+    big = [(205, 190, 54), (795, 300, 46), (200, 640, 36), (800, 900, 40), (200, 1150, 34), (800, 1420, 38), (205, 1700, 52), (795, 1720, 46)]
     colours = [('#ff7a3d', '#ffe15c'), ('#ff4f8b', '#ffffff'), ('#ffe15c', '#ff7a3d'), ('#ffffff', '#ff4f8b'), ('#c8ff5c', '#ff7a3d')]
     for index, (x, y, size) in enumerate(big):
         petal, middle = colours[index % len(colours)]
         flower(ctx, x, y, size, petal, middle, petals=6 + index % 2, turn=rnd.uniform(0, 1))
+    label(ctx, 'Femke & Tom', 112, 60, '#ffffff', halo='#1b5c55', halo_width=10)
     window_rims(ctx, '#ffffff', 8, 14)
     caption_band(ctx, '#ffe9b8', '#1b5c55')
     cut_windows(ctx)
@@ -694,6 +731,7 @@ def frame_y2k():
             sparkle(ctx, x, y, rnd.uniform(9, 16))
             ctx.set_source_rgba(1, 1, 1, 0.95)
             ctx.fill()
+    label(ctx, 'FEMKE 26 ♥ TOM 60', 112, 50, '#ffffff', halo='#b98cff', halo_width=12, font='DejaVu Sans')
     for x, y, w, h in WINDOWS:
         rounded(ctx, x - 9, y - 9, w + 18, h + 18, 22)
         ctx.set_source_rgba(1, 1, 1, 1)
@@ -722,7 +760,8 @@ def frame_film():
     ctx.set_source_rgba(*rgb('#f2b134'))
     for index, (x, y, w, h) in enumerate(WINDOWS):
         ctx.move_to(x + 4, y + h + 20)
-        ctx.show_text(f'{index + 1}A  ▸  KODAK 2027')
+        ctx.show_text(f'{index + 1}A  ▸  02-01-2027')
+    label(ctx, 'FEMKE 26  ·  TOM 60', 112, 46, '#f4efe6', font='DejaVu Sans Mono')
     caption_band(ctx, '#1c1c1c', None)
     cut_windows(ctx)
     return save(surface, 'filmstrip'), '#f4efe6'
@@ -737,6 +776,7 @@ def frame_big_cake():
         ctx.arc(x, y, rnd.uniform(3, 6), 0, 2 * math.pi)
         ctx.set_source_rgba(*rgb(rnd.choice(['#ff4f8b', '#ffc23d', '#3db8ff', '#8a6cff'])))
         ctx.fill()
+    label(ctx, 'Femke 26 & Tom 60', 112, 56, '#7a1d3d', halo='#ffffff', halo_width=12)
     window_rims(ctx, '#ffffff', 7, 6)
     # the cake is the caption band: the words go on its bottom tier
     plate_y = 1752
