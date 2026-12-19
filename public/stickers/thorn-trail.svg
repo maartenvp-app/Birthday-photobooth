@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="456" viewBox="0 0 70 190">
+  <g fill="#dde7dc" stroke="#dde7dc" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M35 188 C20 158 50 140 34 112 C18 84 50 66 35 38 C28 24 32 14 36 2" fill="none" stroke-width="3.00" />
+    <path d="M36.8 26.7 Q45.0 17.2 53.2 11.7 Q36.9 18.9 33.2 21.3 Z" stroke-width="0" />
+    <path d="M42.4 45.3 Q31.0 41.5 23.2 36.3 Q35.3 48.3 38.8 50.7 Z" stroke-width="0" />
+    <path d="M40.8 74.7 Q48.2 65.8 55.6 60.8 Q40.6 67.1 37.3 69.3 Z" stroke-width="0" />
+    <path d="M34.1 93.3 Q23.7 90.2 16.6 85.4 Q27.4 96.5 30.6 98.7 Z" stroke-width="0" />
+    <path d="M30.8 122.7 Q37.2 114.5 43.9 109.9 Q30.2 115.3 27.2 117.3 Z" stroke-width="0" />
+    <path d="M35.1 141.3 Q25.6 138.8 19.2 134.5 Q28.7 144.8 31.5 146.7 Z" stroke-width="0" />
+    <path d="M41.6 170.7 Q47.1 163.1 53.0 159.1 Q40.6 163.6 38.0 165.3 Z" stroke-width="0" />
+    <path d="M52 33 Q54.1 37.9 59 40 Q54.1 42.1 52 47 Q49.9 42.1 45 40 Q49.9 37.9 52 33 Z" />
+    <path d="M18 94 Q19.8 98.2 24 100 Q19.8 101.8 18 106 Q16.2 101.8 12 100 Q16.2 98.2 18 94 Z" />
+    <path d="M50 153 Q51.5 156.5 55 158 Q51.5 159.5 50 163 Q48.5 159.5 45 158 Q48.5 156.5 50 153 Z" />
+    <circle cx="24" cy="64" r="1.92" /> <circle cx="46" cy="124" r="1.92" />
+  </g>
+</svg>

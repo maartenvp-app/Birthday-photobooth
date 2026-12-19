@@ -1,0 +1,310 @@
+{
+  "items": [
+    {
+      "id": "vine-scroll",
+      "name": "scroll",
+      "group": "filigree",
+      "src": "/stickers/vine-scroll.svg"
+    },
+    {
+      "id": "vine-branch",
+      "name": "branch",
+      "group": "filigree",
+      "src": "/stickers/vine-branch.svg"
+    },
+    {
+      "id": "vine-curl",
+      "name": "curl",
+      "group": "filigree",
+      "src": "/stickers/vine-curl.svg"
+    },
+    {
+      "id": "vine-bloom",
+      "name": "bloom",
+      "group": "filigree",
+      "src": "/stickers/vine-bloom.svg"
+    },
+    {
+      "id": "vine-corner",
+      "name": "corner",
+      "group": "filigree",
+      "src": "/stickers/vine-corner.svg"
+    },
+    {
+      "id": "vine-sprig",
+      "name": "sprig",
+      "group": "filigree",
+      "src": "/stickers/vine-sprig.svg"
+    },
+    {
+      "id": "vine-trail",
+      "name": "vine trail",
+      "group": "fine line",
+      "src": "/stickers/vine-trail.svg"
+    },
+    {
+      "id": "lily",
+      "name": "lily",
+      "group": "fine line",
+      "src": "/stickers/lily.svg"
+    },
+    {
+      "id": "thorn-trail",
+      "name": "thorn trail",
+      "group": "fine line",
+      "src": "/stickers/thorn-trail.svg"
+    },
+    {
+      "id": "tendril",
+      "name": "tendril",
+      "group": "fine line",
+      "src": "/stickers/tendril.svg"
+    },
+    {
+      "id": "rose-line",
+      "name": "rose line",
+      "group": "fine line",
+      "src": "/stickers/rose-line.svg"
+    },
+    {
+      "id": "star-spark",
+      "name": "star spark",
+      "group": "fine line",
+      "src": "/stickers/star-spark.svg"
+    },
+    {
+      "id": "butterfly-line",
+      "name": "butterfly line",
+      "group": "fine line",
+      "src": "/stickers/butterfly-line.svg"
+    },
+    {
+      "id": "baby-breath",
+      "name": "baby breath",
+      "group": "fine line",
+      "src": "/stickers/baby-breath.svg"
+    },
+    {
+      "id": "daisy",
+      "name": "daisy",
+      "group": "pressed",
+      "src": "/stickers/daisy.svg"
+    },
+    {
+      "id": "cosmos-flower",
+      "name": "cosmos flower",
+      "group": "pressed",
+      "src": "/stickers/cosmos-flower.svg"
+    },
+    {
+      "id": "queen-annes-lace",
+      "name": "queen annes lace",
+      "group": "pressed",
+      "src": "/stickers/queen-annes-lace.svg"
+    },
+    {
+      "id": "lavender",
+      "name": "lavender",
+      "group": "pressed",
+      "src": "/stickers/lavender.svg"
+    },
+    {
+      "id": "fern",
+      "name": "fern",
+      "group": "pressed",
+      "src": "/stickers/fern.svg"
+    },
+    {
+      "id": "berry-sprig",
+      "name": "berry sprig",
+      "group": "pressed",
+      "src": "/stickers/berry-sprig.svg"
+    },
+    {
+      "id": "clover",
+      "name": "clover",
+      "group": "pressed",
+      "src": "/stickers/clover.svg"
+    },
+    {
+      "id": "tulip",
+      "name": "tulip",
+      "group": "pressed",
+      "src": "/stickers/tulip.svg"
+    },
+    {
+      "id": "rose",
+      "name": "rose",
+      "group": "pressed",
+      "src": "/stickers/rose.svg"
+    },
+    {
+      "id": "wild-stem",
+      "name": "wild stem",
+      "group": "pressed",
+      "src": "/stickers/wild-stem.svg"
+    },
+    {
+      "id": "heart",
+      "name": "heart",
+      "group": "pressed",
+      "src": "/stickers/heart.svg"
+    },
+    {
+      "id": "heart-outline",
+      "name": "heart outline",
+      "group": "pressed",
+      "src": "/stickers/heart-outline.svg"
+    },
+    {
+      "id": "bow",
+      "name": "bow",
+      "group": "pressed",
+      "src": "/stickers/bow.svg"
+    },
+    {
+      "id": "ribbon",
+      "name": "ribbon",
+      "group": "pressed",
+      "src": "/stickers/ribbon.svg"
+    },
+    {
+      "id": "butterfly",
+      "name": "butterfly",
+      "group": "pressed",
+      "src": "/stickers/butterfly.svg"
+    },
+    {
+      "id": "star",
+      "name": "star",
+      "group": "pressed",
+      "src": "/stickers/star.svg"
+    },
+    {
+      "id": "sparkle",
+      "name": "sparkle",
+      "group": "pressed",
+      "src": "/stickers/sparkle.svg"
+    },
+    {
+      "id": "swirl",
+      "name": "swirl",
+      "group": "pressed",
+      "src": "/stickers/swirl.svg"
+    },
+    {
+      "id": "moon",
+      "name": "moon",
+      "group": "pressed",
+      "src": "/stickers/moon.svg"
+    },
+    {
+      "id": "balloon",
+      "name": "balloon",
+      "group": "pressed",
+      "src": "/stickers/balloon.svg"
+    },
+    {
+      "id": "balloons",
+      "name": "balloons",
+      "group": "pressed",
+      "src": "/stickers/balloons.svg"
+    },
+    {
+      "id": "party-hat",
+      "name": "party hat",
+      "group": "pressed",
+      "src": "/stickers/party-hat.svg"
+    },
+    {
+      "id": "cake",
+      "name": "cake",
+      "group": "pressed",
+      "src": "/stickers/cake.svg"
+    },
+    {
+      "id": "candle",
+      "name": "candle",
+      "group": "pressed",
+      "src": "/stickers/candle.svg"
+    },
+    {
+      "id": "gift",
+      "name": "gift",
+      "group": "pressed",
+      "src": "/stickers/gift.svg"
+    },
+    {
+      "id": "proost",
+      "name": "proost",
+      "group": "pressed",
+      "src": "/stickers/proost.svg"
+    },
+    {
+      "id": "confetti",
+      "name": "confetti",
+      "group": "pressed",
+      "src": "/stickers/confetti.svg"
+    },
+    {
+      "id": "streamer",
+      "name": "streamer",
+      "group": "pressed",
+      "src": "/stickers/streamer.svg"
+    },
+    {
+      "id": "disco-ball",
+      "name": "disco ball",
+      "group": "pressed",
+      "src": "/stickers/disco-ball.svg"
+    },
+    {
+      "id": "word-26",
+      "name": "26",
+      "group": "words",
+      "text": "26"
+    },
+    {
+      "id": "word-60",
+      "name": "60",
+      "group": "words",
+      "text": "60"
+    },
+    {
+      "id": "word-femke",
+      "name": "Femke",
+      "group": "words",
+      "text": "Femke"
+    },
+    {
+      "id": "word-tom",
+      "name": "Tom",
+      "group": "words",
+      "text": "Tom"
+    },
+    {
+      "id": "word-hoera",
+      "name": "hoera!",
+      "group": "words",
+      "text": "hoera!"
+    },
+    {
+      "id": "word-proost",
+      "name": "proost!",
+      "group": "words",
+      "text": "proost!"
+    },
+    {
+      "id": "word-jarig",
+      "name": "jarig!",
+      "group": "words",
+      "text": "jarig!"
+    },
+    {
+      "id": "word-gefeliciteerd",
+      "name": "gefeliciteerd",
+      "group": "words",
+      "text": "gefeliciteerd"
+    }
+  ]
+}

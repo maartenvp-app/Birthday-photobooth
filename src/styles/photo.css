@@ -1,0 +1,39 @@
+.photo-page {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 28px);
+  background: var(--ground);
+  color: var(--ink);
+  text-align: center;
+  overflow-y: auto;
+}
+
+.photo-title {
+  margin: 0;
+  font-family: var(--script);
+  font-weight: 700;
+  font-size: 34px;
+  color: var(--accent);
+}
+
+.photo-strip {
+  width: min(62vw, 300px);
+  height: auto;
+  filter: drop-shadow(0 10px 24px rgba(42, 20, 36, 0.25));
+}
+
+.photo-link {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.photo-note {
+  margin: 0;
+  max-width: 320px;
+  color: var(--muted);
+  font-size: var(--fs-body);
+  line-height: 1.45;
+}

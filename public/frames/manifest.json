@@ -1,0 +1,145 @@
+{
+  "items": [
+    {
+      "id": "samen",
+      "name": "samen",
+      "kind": "strip",
+      "src": "/frames/samen.png",
+      "background": null,
+      "ink": "#5a2a44",
+      "art": {
+        "left": 165,
+        "top": 125,
+        "width": 670,
+        "height": 1640,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 115
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    },
+    {
+      "id": "femke-26",
+      "name": "Femke 26",
+      "kind": "strip",
+      "src": "/frames/femke-26.png",
+      "background": null,
+      "ink": "#7a1d3d",
+      "art": {
+        "left": 165,
+        "top": 125,
+        "width": 670,
+        "height": 1640,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 120
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    },
+    {
+      "id": "tom-60",
+      "name": "Tom 60",
+      "kind": "strip",
+      "src": "/frames/tom-60.png",
+      "background": null,
+      "ink": "#f4d27a",
+      "art": {
+        "left": 165,
+        "top": 125,
+        "width": 670,
+        "height": 1640,
+        "source": {
+          "width": 1000,
+          "height": 1800
+        },
+        "bleedTop": 120
+      },
+      "windows": [
+        {
+          "x": 230,
+          "y": 200,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 530,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 860,
+          "width": 540,
+          "height": 320
+        },
+        {
+          "x": 230,
+          "y": 1190,
+          "width": 540,
+          "height": 320
+        }
+      ],
+      "caption": 1635,
+      "captionScale": 0.82
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+.invite {
+  height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  place-items: stretch;
+  padding: 0;
+  background: #120814;
+}
+
+.invite-card {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(2px, 0.6vmin, 10px);
+  padding: clamp(6px, 0.9vmin, 14px);
+  background: #120814;
+  color: #fbe9f2;
+  cursor: grab;
+  touch-action: none;
+  transition: background 0.6s ease, color 0.6s ease;
+}
+
+.invite-card:active {
+  cursor: grabbing;
+}
+
+.invite-head {
+  text-align: center;
+}
+
+.invite-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(20px, 3.4vmin, 44px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.invite-call {
+  margin: 0.4em 0 0;
+  font-size: clamp(10px, 1.2vmin, 15px);
+  letter-spacing: 0.04em;
+  color: #ffc21f;
+  opacity: 0.85;
+}
+
+/* the header steps aside while the cake comes apart */
+.invite-card.leaving .invite-head {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.invite-canvas {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: block;
+}
+
+.invite-foot {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+}
+

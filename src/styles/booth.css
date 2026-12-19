@@ -1,0 +1,986 @@
+.booth {
+  min-height: 100%;
+  padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  max-width: 1080px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.bar-note {
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+.intro {
+  align-items: center;
+}
+
+.intro-layout {
+  margin: auto 0;
+}
+
+.intro-layout {
+  width: 100%;
+  max-width: 900px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 24px;
+}
+
+.intro-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.intro-strip .strip-surface {
+  width: min(48vw, 180px);
+}
+
+.intro-card {
+  width: min(100%, 460px);
+  background: var(--sheet);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sheet);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.intro-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(24px, 4.6vw, 32px);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.intro-copy {
+  margin: 0;
+  color: var(--ink);
+  max-width: 38ch;
+}
+
+.intro-card .button {
+  align-self: flex-start;
+}
+
+.intro-foot {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+.shoot {
+  align-items: center;
+}
+
+.shoot > * {
+  width: 100%;
+  max-width: 520px;
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #2a1023;
+  border: 1px solid var(--edge);
+}
+
+.stage-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: opacity 0.3s ease;
+}
+
+.stage-guides {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.stage-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  background: #2a1023;
+  color: #fbeef2;
+}
+
+.stage-error {
+  margin: 0;
+  max-width: 34ch;
+}
+
+.countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--serif);
+  font-size: clamp(80px, 26vw, 170px);
+  color: #fff3f6;
+  animation: countdown 0.9s ease-out;
+  pointer-events: none;
+}
+
+@keyframes countdown {
+  0% {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  animation: flash 0.22s ease-out;
+  pointer-events: none;
+}
+
+@keyframes flash {
+  from {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.stage-chips {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 8px;
+}
+
+.chip-static {
+  padding: 5px 11px;
+  border-radius: var(--radius-control);
+  font-size: var(--fs-small);
+  background: rgba(10, 26, 17, 0.62);
+  color: #fbeef2;
+  border: 1px solid rgba(241, 236, 224, 0.28);
+}
+
+.shot-rail {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.shot-slot {
+  width: 68px;
+  aspect-ratio: 528 / 500;
+  border-radius: 6px;
+  border: 1px solid var(--edge);
+  background: var(--sheet);
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  overflow: hidden;
+}
+
+.shot-slot.filled {
+  border-color: var(--deep);
+}
+
+.shot-slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.actions.stacked {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.retake-row {
+  display: flex;
+  gap: 8px;
+}
+
+.retake-row .button {
+  flex: 1;
+}
+
+.note {
+  margin: 0;
+  text-align: center;
+  color: var(--accent);
+  font-size: var(--fs-small);
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+/* the strip coming out of the machine */
+
+.develop {
+  align-items: center;
+  justify-content: flex-start;
+  cursor: pointer;
+}
+
+.slot-housing {
+  width: min(78vw, 260px);
+  margin-top: 8px;
+}
+
+.slot-mouth {
+  height: 26px;
+  border-radius: 6px 6px 2px 2px;
+  background: #2f2430;
+  position: relative;
+}
+
+/* the dark lip the strip is pushed through */
+.slot-mouth::after {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 4px;
+  height: 6px;
+  border-radius: 3px;
+  background: #0f0a0e;
+}
+
+.dropping {
+  overflow: hidden;
+  position: relative;
+}
+
+.dropping .strip-surface {
+  width: 100%;
+  animation: drop 2.4s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+
+.dropping::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff8fa;
+  animation: develop 4.4s ease-out both;
+  pointer-events: none;
+}
+
+@keyframes drop {
+  0% {
+    transform: translateY(-100%) rotate(0.6deg);
+  }
+  72% {
+    transform: translateY(1.6%) rotate(-0.4deg);
+  }
+  88% {
+    transform: translateY(-0.8%) rotate(0.2deg);
+  }
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+}
+
+@keyframes develop {
+  0% {
+    opacity: 0.88;
+  }
+  45% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.develop-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+/* the strip itself */
+
+.strip-surface {
+  position: relative;
+  width: min(80vw, 280px);
+  touch-action: pan-y;
+  user-select: none;
+  /* the frame's overhang is allowed out of the top; the bleed layer clips it */
+  overflow: visible;
+}
+
+.strip-canvas,
+.strip-frame-art {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.strip-frame-art,
+.strip-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* a frame that brings its own art box sets its own width and offset */
+.strip-frame-art {
+  right: auto;
+}
+
+/* the band above the strip where the balloons, the cake and the bunting
+   man carry on past the crop */
+.strip-bleed {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.strip-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  line-height: 1;
+  transform: translateY(-50%);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.strip-grain {
+  mix-blend-mode: overlay;
+}
+
+.pressed {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  /* lighten is what makes a silhouette read as part of the print: it bleaches
+     the exposure underneath instead of sitting on top of it */
+  mix-blend-mode: lighten;
+}
+
+.pressed img {
+  width: 100%;
+  height: auto;
+  display: block;
+  pointer-events: none;
+}
+
+.pressed.word {
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pressed.selected {
+  outline: 1px dashed rgba(255, 255, 255, 0.9);
+  outline-offset: 3px;
+}
+
+.sticker-handle {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  background: var(--sheet);
+  color: var(--ink);
+  mix-blend-mode: normal;
+  border: 1px solid var(--edge);
+}
+
+.sticker-handle.remove {
+  top: -12px;
+  left: -12px;
+}
+
+.sticker-handle.transform {
+  bottom: -12px;
+  right: -12px;
+  cursor: nwse-resize;
+}
+
+/* the editor */
+
+/* the grab bar between the strip and the panel, which only has a job on a
+   phone where the two share one screen */
+.split-handle {
+  display: none;
+}
+
+.edit-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.strip-column {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.panel {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: var(--pad);
+  background: var(--sheet);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sheet);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tab {
+  flex: 1;
+  min-height: 34px;
+  border-radius: var(--radius-control);
+  font-size: var(--fs-body);
+  color: var(--muted);
+}
+
+.tab.active {
+  background: var(--ground);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-height: 0;
+}
+
+.tray {
+  display: flex;
+  /* never let the column squash the swatches: the body scrolls instead */
+  flex: 0 0 auto;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.tray-item {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 66px;
+}
+
+.swatch {
+  position: relative;
+  width: 58px;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  background: #b08aa0;
+}
+
+.tray-item.active .swatch {
+  border-color: var(--deep);
+  outline: 1px solid var(--deep);
+  outline-offset: -2px;
+}
+
+.swatch img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.swatch-blank,
+.swatch-wash {
+  position: absolute;
+  inset: 0;
+}
+
+.swatch-blank {
+  background: #7a4f68;
+}
+
+.frame-swatch {
+  display: grid;
+  place-items: center;
+}
+
+.frame-swatch img {
+  object-fit: contain;
+}
+
+.swatch-paper {
+  width: 56%;
+  height: 70%;
+  border: 1px solid;
+  opacity: 0.7;
+}
+
+.tray-label {
+  font-size: var(--fs-small);
+  color: var(--muted);
+  text-align: center;
+}
+
+.arrangement-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sticker-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.group-name {
+  margin: 0 0 6px;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.sticker-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sticker-item {
+  width: 50px;
+  height: 50px;
+  border-radius: 6px;
+  background: var(--deep);
+  display: grid;
+  /* a track that cannot grow past the swatch: left to size itself, a tall
+     piece stretched the row and took the art out the bottom with it */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: 6px;
+  overflow: hidden;
+}
+
+/* an explicit box rather than max-width/max-height: a tall piece's percentage
+   max-height does not resolve against the tile, so it used to run out the
+   bottom of the swatch */
+.sticker-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.sticker-item.word {
+  width: auto;
+  min-width: 50px;
+  padding: 0 12px;
+  font-family: var(--script);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--press);
+}
+
+.dial {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dial-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.dial-label {
+  font-size: var(--fs-body);
+}
+
+.dial-note {
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+.dial input[type='range'] {
+  width: 100%;
+  height: 24px;
+  appearance: none;
+  background: none;
+}
+
+.dial input[type='range']::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--edge);
+}
+
+.dial input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: var(--deep);
+}
+
+.dial input[type='range']::-moz-range-track {
+  height: 2px;
+  background: var(--edge);
+}
+
+.dial input[type='range']::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 50%;
+  background: var(--deep);
+}
+
+.caption-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.caption-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+.caption-fields input {
+  height: var(--control-height);
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--edge);
+  background: var(--sheet);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--fs-body);
+}
+
+.face-switch {
+  display: flex;
+  gap: 8px;
+}
+
+.face {
+  flex: 1;
+  height: var(--control-height);
+  border-radius: 6px;
+  border: 1px solid var(--edge);
+  color: var(--muted);
+}
+
+.face.script {
+  font-family: var(--script);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.face.serif {
+  font-family: var(--serif);
+  font-size: 18px;
+}
+
+.face.active {
+  border-color: var(--deep);
+  color: var(--ink);
+}
+
+/* a guest with reduce motion on still gets the print, without the tumble: the
+   strip slides straight out and develops, over a shorter beat */
+@media (prefers-reduced-motion: reduce) {
+  .dropping .strip-surface {
+    animation: drop-plain 0.9s ease-out both;
+  }
+
+  .dropping::after {
+    animation-duration: 2.4s;
+  }
+
+  .countdown {
+    animation-duration: 0.01ms;
+  }
+}
+
+@keyframes drop-plain {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* on a phone nothing scrolls: the strip is sized from the height that is left
+   over, and the panel does its own scrolling inside a fixed sheet */
+@media (max-width: 759px) {
+  .booth.intro,
+  .booth.edit {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .intro-layout {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    margin: auto 0;
+  }
+
+  .intro-card {
+    flex: 1;
+    min-width: 0;
+    padding: 20px;
+    gap: 10px;
+  }
+
+  .intro-title {
+    font-size: clamp(19px, 5.2vw, 25px);
+  }
+
+  .intro-copy,
+  .intro-foot {
+    font-size: 12px;
+  }
+
+  .intro-strip .strip-surface {
+    width: min(28vw, calc((100dvh - 180px) / 3));
+  }
+
+  .booth.edit .edit-layout {
+    flex: 1;
+    min-height: 0;
+    gap: 12px;
+  }
+
+  .split-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 100%;
+    height: 24px;
+    margin: -10px 0;
+    cursor: ns-resize;
+    touch-action: none;
+  }
+
+  .split-handle::before {
+    content: '';
+    width: 54px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(22, 65, 42, 0.26);
+  }
+
+  .split-handle:active::before {
+    background: var(--deep);
+  }
+
+  /* the share is whatever the guest has dragged the bar to */
+  .booth.edit .strip-surface {
+    width: min(86vw, calc((100dvh - 486px) / 3 * var(--strip-share, 1)));
+  }
+
+  .booth.edit .panel {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* only the tab's own contents scroll: the tabs and the actions stay put, so
+     saving the strip is never behind a scroll */
+  .booth.edit .panel-body {
+    flex: 1;
+    /* a floor, so the tab's controls are never squeezed out by the buttons;
+       low enough that a guest can drag the strip up to most of the screen */
+    min-height: 104px;
+    overflow-y: auto;
+  }
+
+  .booth.edit .actions.stacked {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .booth.edit .actions.stacked > .button {
+    flex: 1 1 calc(50% - 4px);
+  }
+
+  .booth.edit .retake-row {
+    flex: 1 1 100%;
+  }
+
+  .booth.edit .swatch {
+    width: 48px;
+  }
+
+  .booth.edit .tray-item {
+    width: 56px;
+  }
+
+  .sticker-groups {
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
+@media (min-width: 760px) {
+  .intro-layout {
+    flex-direction: row;
+    justify-content: center;
+    gap: 48px;
+  }
+
+  .intro-strip .strip-surface {
+    width: min(230px, calc((100dvh - 140px) / 3));
+  }
+}
+
+@media (min-width: 900px) {
+  .edit-layout {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 32px;
+  }
+
+  .strip-column {
+    width: auto;
+  }
+
+  .strip-surface {
+    width: min(320px, calc((100dvh - 80px) / 3));
+  }
+
+  .panel {
+    position: sticky;
+    top: 16px;
+  }
+
+  .slot-housing {
+    width: min(300px, calc((100dvh - 150px) / 3));
+  }
+}
+
+/* the qr code a guest scans to carry the strip home on their own phone */
+.handoff {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(42, 16, 35, 0.62);
+  animation: lights-up 220ms ease both;
+}
+
+.handoff-card {
+  width: min(100%, 380px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 22px 20px;
+  border-radius: var(--radius-sheet);
+  background: var(--sheet);
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(42, 16, 35, 0.35);
+}
+
+.handoff-title {
+  margin: 0;
+  font-family: var(--script);
+  font-weight: 700;
+  font-size: 32px;
+  color: var(--accent);
+}
+
+.handoff-qr {
+  width: min(70vw, 280px);
+  height: auto;
+  image-rendering: pixelated;
+  border-radius: 10px;
+}
+
+.handoff-copy {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-body);
+  line-height: 1.45;
+}
+
+.handoff-card .retake-row {
+  width: 100%;
+}
