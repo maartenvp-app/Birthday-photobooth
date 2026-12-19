@@ -29,29 +29,29 @@ export async function handOff(canvas: HTMLCanvasElement): Promise<Handoff> {
   }
   if (response.status === 503 || response.status === 404) throw new HandoffError('no-storage')
   if (!response.ok) throw new HandoffError('failed')
-  const { url } = (await response.json()) as { url?: string }
-  if (!url) throw new HandoffError('failed')
+  const { id } = (await response.json()) as { id?: string }
+  if (!isStripId(id ?? null)) throw new HandoffError('failed')
 
-  const pageUrl = `${new URL(boothUrl()).origin}/foto?u=${encodeURIComponent(url)}`
+  const origin = new URL(boothUrl()).origin
+  const imageUrl = stripImageUrl(id as string, origin)
+  const pageUrl = `${origin}/foto?id=${encodeURIComponent(id as string)}`
   const qr = await QRCode.toDataURL(pageUrl, {
     margin: 1,
     width: 520,
     errorCorrectionLevel: 'M',
     color: { dark: '#2a1424', light: '#ffffff' },
   })
-  return { imageUrl: url, pageUrl, qr }
+  return { imageUrl, pageUrl, qr }
 }
 
-// only strips this booth stored are shown on the guest page, so the page can
-// not be pointed at some other picture on the internet
-export function isOurStrip(url: string | null): url is string {
-  if (!url) return false
-  try {
-    const parsed = new URL(url)
-    return parsed.protocol === 'https:' && parsed.hostname.endsWith('.public.blob.vercel-storage.com')
-  } catch {
-    return false
-  }
+// only strips this booth stored are shown on the guest page: the id must have
+// the shape the upload gives it, and the picture always comes from our own api
+export function isStripId(id: string | null): id is string {
+  return !!id && /^femke26-tom60-[A-Za-z0-9_-]{8,64}$/.test(id)
+}
+
+export function stripImageUrl(id: string, origin = window.location.origin, download = false): string {
+  return `${origin}/api/strip?id=${encodeURIComponent(id)}${download ? '&download=1' : ''}`
 }
 
 // a 10x15 cm (4x6 in) sheet with the strip twice side by side, the way a real

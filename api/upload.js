@@ -28,13 +28,15 @@ export async function POST(request) {
   // the random suffix is what keeps one guest's strip from being guessed by
   // another: the url is only ever handed out through the qr code
   try {
+    // the store is private: the strip is only ever handed out again through
+    // /api/strip, by the id that goes into the qr code
     const blob = await put('strips/femke26-tom60.jpg', Buffer.from(bytes), {
-      access: 'public',
+      access: 'private',
       addRandomSuffix: true,
       contentType: 'image/jpeg',
-      cacheControlMaxAge: 60 * 60 * 24 * 30,
     })
-    return Response.json({ url: blob.url })
+    const id = blob.pathname.replace(/^strips\//, '').replace(/\.jpg$/, '')
+    return Response.json({ id })
   } catch (error) {
     console.error('blob upload failed', error)
     return Response.json({ error: 'upload-failed' }, { status: 502 })
