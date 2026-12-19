@@ -8,7 +8,6 @@ import { BOOTH_NAME, PARTY_DATE, PARTY_NAME, PARTY_YEAR } from '../lib/config'
 import { cssFilter, filterById, withExposure } from '../lib/filters'
 import { CaptionFace, PlacedSticker, StripOptions, renderStrip } from '../lib/render'
 import { CAPTURE_HEIGHT, CAPTURE_WIDTH, STRIP, bleedTop, drawCover } from '../lib/strip'
-import { saveStrip } from '../lib/download'
 import { Handoff, HandoffError, handOff, newStripId, storeStrip } from '../lib/handoff'
 import '../styles/booth.css'
 
@@ -270,18 +269,11 @@ export function Booth() {
     camera.stop()
   }
 
-  async function handleSave() {
-    setBusy('saving')
-    try {
-      const canvas = await renderStrip(stripOptions)
-      const savedTo = await saveStrip(canvas)
-      if (savedTo === 'photos') setNote('bewaard in je foto’s')
-      else if (savedTo === 'downloads') setNote('bewaard in je downloads')
-    } catch {
-      setNote('opslaan lukte niet, probeer het nog eens')
-    } finally {
-      setBusy(null)
-    }
+  // the strip is stored first, so it is already in the gallery when it opens
+  async function openGallery() {
+    setBusy('gallery')
+    await storeLatest()
+    window.location.href = '/galerij'
   }
 
 
@@ -464,8 +456,8 @@ export function Booth() {
             <button className="button" disabled={!!busy} onClick={handleHandoff}>
               {busy === 'handoff' ? 'QR-code maken…' : 'Naar je telefoon (QR)'}
             </button>
-            <button className="button quiet" disabled={!!busy} onClick={handleSave}>
-              {busy === 'saving' ? 'Downloaden…' : 'Downloaden'}
+            <button className="button quiet" disabled={!!busy} onClick={openGallery}>
+              {busy === 'gallery' ? 'Even bewaren…' : 'Galerij'}
             </button>
             <div className="retake-row">
               {EVERY_SHOT.map((index) => (

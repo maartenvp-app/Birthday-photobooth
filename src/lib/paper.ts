@@ -97,6 +97,8 @@ export type PaperLook = {
 }
 
 export function grainOpacity(paper: number): number {
+  // no paper texture at all means no grain layer in the preview either
+  if (paper <= 0.01) return 0
   return 0.2 + paper * 0.45
 }
 

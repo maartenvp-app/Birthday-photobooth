@@ -160,6 +160,24 @@ export function Gallery() {
     })
   }
 
+  async function removeOne(strip: Strip) {
+    if (!window.confirm('Deze strip definitief verwijderen? Zijn QR-link werkt daarna ook niet meer.')) return
+    setWiping(true)
+    try {
+      const response = await fetch(
+        `/api/gallery?code=${encodeURIComponent(code)}&id=${encodeURIComponent(strip.id)}`,
+        { method: 'DELETE' },
+      )
+      if (!response.ok) throw new Error('delete failed')
+      setOpen(null)
+      await load(code, true)
+    } catch {
+      window.alert('Verwijderen lukte niet. Probeer het nog eens.')
+    } finally {
+      setWiping(false)
+    }
+  }
+
   async function wipeAll() {
     if (!strips) return
     const sure = window.confirm(
@@ -223,6 +241,9 @@ export function Gallery() {
             </a>
             <button className="button quiet" onClick={() => setOpen(null)}>
               Sluiten
+            </button>
+            <button className="button quiet gallery-remove" disabled={wiping} onClick={() => void removeOne(open)}>
+              {wiping ? 'Verwijderen…' : 'Verwijderen'}
             </button>
           </div>
         </div>

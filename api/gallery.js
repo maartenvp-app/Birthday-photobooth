@@ -35,10 +35,27 @@ export async function GET(request) {
   )
 }
 
-// the reset button in the gallery: every strip in the store goes, for good
+const STRIP_ID = /^femke26-tom60-[A-Za-z0-9_-]{8,64}$/
+
+// deleting from the gallery: with an id just that one strip, without one the
+// reset button, and every strip in the store goes, for good
 export async function DELETE(request) {
-  const code = new URL(request.url).searchParams.get('code') ?? ''
+  const params = new URL(request.url).searchParams
+  const code = params.get('code') ?? ''
   if (code !== CODE) return Response.json({ error: 'wrong-code' }, { status: 401 })
+
+  const id = params.get('id')
+  if (id !== null) {
+    if (!STRIP_ID.test(id)) return Response.json({ error: 'not-found' }, { status: 404 })
+    try {
+      const page = await list({ prefix: `strips/${id}.jpg`, limit: 1 })
+      if (page.blobs.length > 0) await del(page.blobs[0].url)
+    } catch (error) {
+      console.error('blob delete failed', error)
+      return Response.json({ error: 'not-available' }, { status: 502 })
+    }
+    return Response.json({ removed: 1 }, { headers: { 'cache-control': 'no-store' } })
+  }
 
   let removed = 0
   try {
