@@ -35,6 +35,18 @@ telefoon" tikt. de link bevat een willekeurige code en komt alleen in de
 QR-code te staan, maar wie de link heeft kan de foto zien. na het feest kun je
 alles weggooien in vercel → storage → je blob store → `strips/`.
 
+## galerij en diavoorstelling
+
+elke strip wordt een paar seconden nadat hij klaar is vanzelf opgeslagen (de
+laatste versie per gast, dus met de lijst die hij uiteindelijk koos).
+
+- **`/galerij`** — alle strips van de avond, los of allemaal tegelijk als zip te
+  downloaden. code: **2660** (aan te passen met de omgevingsvariabele
+  `GALLERY_CODE` in vercel).
+- **`/dia`** — diavoorstelling voor een tv of laptop op het feest: drie strips
+  naast elkaar, nieuwe strips komen meteen vooraan. tik één keer op het scherm
+  voor beeldvullend.
+
 ## printen
 
 "printen" maakt een vel van **10×15 cm** met de strip twee keer naast elkaar,

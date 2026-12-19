@@ -19,22 +19,38 @@ export class HandoffError extends Error {
   }
 }
 
-export async function handOff(canvas: HTMLCanvasElement): Promise<Handoff> {
+// one id per guest: every version of their strip is stored under it, so the
+// gallery keeps the frame they ended on and their qr code always opens it
+export function newStripId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(12))
+  const random = Array.from(bytes, (byte) => byte.toString(36).padStart(2, '0')).join('').slice(0, 20)
+  return `femke26-tom60-${random}`
+}
+
+export async function storeStrip(canvas: HTMLCanvasElement, id: string): Promise<string> {
   const body = await toJpeg(canvas)
   let response: Response
   try {
-    response = await fetch('/api/upload', { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body })
+    response = await fetch('/api/upload', {
+      method: 'POST',
+      headers: { 'content-type': 'image/jpeg', 'x-strip-id': id },
+      body,
+    })
   } catch {
     throw new HandoffError('offline')
   }
   if (response.status === 503 || response.status === 404) throw new HandoffError('no-storage')
   if (!response.ok) throw new HandoffError('failed')
-  const { id } = (await response.json()) as { id?: string }
-  if (!isStripId(id ?? null)) throw new HandoffError('failed')
+  const { id: stored } = (await response.json()) as { id?: string }
+  if (!isStripId(stored ?? null)) throw new HandoffError('failed')
+  return stored as string
+}
 
+export async function handOff(canvas: HTMLCanvasElement, id: string): Promise<Handoff> {
+  const stored = await storeStrip(canvas, id)
   const origin = new URL(boothUrl()).origin
-  const imageUrl = stripImageUrl(id as string, origin)
-  const pageUrl = `${origin}/foto?id=${encodeURIComponent(id as string)}`
+  const imageUrl = stripImageUrl(stored, origin)
+  const pageUrl = `${origin}/foto?id=${encodeURIComponent(stored)}`
   const qr = await QRCode.toDataURL(pageUrl, {
     margin: 1,
     width: 520,

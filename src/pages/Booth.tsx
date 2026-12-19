@@ -9,7 +9,7 @@ import { cssFilter, filterById, withExposure } from '../lib/filters'
 import { CaptionFace, PlacedSticker, StripOptions, renderMiniCard, renderStrip } from '../lib/render'
 import { CAPTURE_HEIGHT, CAPTURE_WIDTH, STRIP, bleedTop, drawCover } from '../lib/strip'
 import { saveStrip } from '../lib/download'
-import { Handoff, HandoffError, handOff, printStrip } from '../lib/handoff'
+import { Handoff, HandoffError, handOff, newStripId, printStrip, storeStrip } from '../lib/handoff'
 import '../styles/booth.css'
 
 type Phase = 'intro' | 'shoot' | 'develop' | 'edit'
@@ -99,6 +99,11 @@ export function Booth() {
   const [busy, setBusy] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
   const [handoff, setHandoff] = useState<Handoff | null>(null)
+  // every guest's strip is stored for the gallery under one id, and the newest
+  // version replaces the last whenever they change the frame or retake a photo
+  const stripIdRef = useRef(newStripId())
+  const storedRef = useRef<string | null>(null)
+  const storeTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
     loadFrames().then((loaded) => {
@@ -148,6 +153,8 @@ export function Booth() {
     // photos are stored undeveloped so the look stays changeable after the
     // shoot, and the strip renderer is the only thing that bakes it in
     drawCover(ctx, video, video.videoWidth, video.videoHeight, 0, 0, canvas.width, canvas.height)
+    // a stamp per photo, so the gallery can tell a retake from the photo before
+    canvas.dataset.taken = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
     return canvas
   }, [mirrored])
 
@@ -220,7 +227,37 @@ export function Booth() {
     runSequence(targets)
   }
 
+  const storeLatest = useCallback(async () => {
+    if (storeTimerRef.current) window.clearTimeout(storeTimerRef.current)
+    storeTimerRef.current = null
+    if (!shots.every(Boolean)) return
+    const version = `${stripIdRef.current}:${frameId}:${shots.map((shot) => shot?.dataset.taken).join(',')}`
+    if (storedRef.current === version) return
+    try {
+      await storeStrip(await renderStrip(stripOptions), stripIdRef.current)
+      storedRef.current = version
+    } catch {
+      // the gallery is a nice extra: a strip that could not be stored is
+      // still saved, printed or sent to a phone the usual way
+    }
+  }, [shots, frameId, stripOptions])
+
+  // a few seconds after the strip comes out, and again after each change, the
+  // current version goes to the gallery
+  useEffect(() => {
+    if (phase !== 'edit') return
+    if (storeTimerRef.current) window.clearTimeout(storeTimerRef.current)
+    storeTimerRef.current = window.setTimeout(() => void storeLatest(), 4000)
+    return () => {
+      if (storeTimerRef.current) window.clearTimeout(storeTimerRef.current)
+    }
+  }, [phase, storeLatest])
+
   function startOver() {
+    // whatever the guest ended on goes to the gallery before the next one starts
+    if (phase === 'edit') void storeLatest()
+    stripIdRef.current = newStripId()
+    storedRef.current = null
     cancelSequence()
     setShots(EVERY_SHOT.map(() => null))
     setThumbnails(EVERY_SHOT.map(() => null))
@@ -264,7 +301,7 @@ export function Booth() {
     setNote(null)
     try {
       const canvas = await renderStrip(stripOptions)
-      setHandoff(await handOff(canvas))
+      setHandoff(await handOff(canvas, stripIdRef.current))
     } catch (error) {
       const reason = error instanceof HandoffError ? error.reason : 'failed'
       setNote(
