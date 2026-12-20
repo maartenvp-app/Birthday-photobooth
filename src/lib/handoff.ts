@@ -46,8 +46,10 @@ export async function storeStrip(canvas: HTMLCanvasElement, id: string): Promise
   return stored as string
 }
 
-export async function handOff(canvas: HTMLCanvasElement, id: string): Promise<Handoff> {
-  const stored = await storeStrip(canvas, id)
+// skipUpload: the strip is already in storage as it is now, so the QR code
+// can point at it without saving it again
+export async function handOff(canvas: HTMLCanvasElement | null, id: string, skipUpload = false): Promise<Handoff> {
+  const stored = skipUpload || !canvas ? id : await storeStrip(canvas, id)
   const origin = new URL(boothUrl()).origin
   const imageUrl = stripImageUrl(stored, origin)
   const pageUrl = `${origin}/foto?id=${encodeURIComponent(stored)}`

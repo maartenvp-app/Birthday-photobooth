@@ -243,12 +243,14 @@ export function Booth() {
     }
   }, [shots, frameId, stripOptions])
 
-  // a few seconds after the strip comes out, and again after each change, the
-  // current version goes to the gallery
+  // after the guest has stopped changing things for a while, the current
+  // version goes to the gallery (and at once when they take the QR code, open
+  // the gallery or press next guest). every save counts against the storage's
+  // monthly allowance, so not after every single tap
   useEffect(() => {
     if (phase !== 'edit') return
     if (storeTimerRef.current) window.clearTimeout(storeTimerRef.current)
-    storeTimerRef.current = window.setTimeout(() => void storeLatest(), 4000)
+    storeTimerRef.current = window.setTimeout(() => void storeLatest(), 20000)
     return () => {
       if (storeTimerRef.current) window.clearTimeout(storeTimerRef.current)
     }
@@ -303,8 +305,16 @@ export function Booth() {
     setBusy('handoff')
     setNote(null)
     try {
-      const canvas = await renderStrip(stripOptions)
-      setHandoff(await handOff(canvas, stripIdRef.current))
+      const version = `${stripIdRef.current}:${frameId}:${shots.map((shot) => shot?.dataset.taken).join(',')}`
+      if (storedRef.current === version) {
+        setHandoff(await handOff(null, stripIdRef.current, true))
+      } else {
+        const canvas = await renderStrip(stripOptions)
+        setHandoff(await handOff(canvas, stripIdRef.current))
+        storedRef.current = version
+        if (storeTimerRef.current) window.clearTimeout(storeTimerRef.current)
+        storeTimerRef.current = null
+      }
     } catch (error) {
       const reason = error instanceof HandoffError ? error.reason : 'failed'
       setNote(

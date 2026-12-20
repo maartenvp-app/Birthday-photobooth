@@ -266,10 +266,12 @@ export function Slideshow() {
   const seenRef = useRef<Set<string> | null>(null)
   const perScreen = typeof window !== 'undefined' && window.innerWidth > window.innerHeight ? 3 : 1
 
-  // look for new strips every 15 seconds
+  // look for new strips every minute. every look lists the storage, and the
+  // free vercel plan allows 2,000 of those writes and lists a month, so the
+  // slideshow must not use them up during the party
   useEffect(() => {
     if (!code || !strips) return
-    const timer = window.setInterval(() => void load(code), 15000)
+    const timer = window.setInterval(() => void load(code), 60000)
     return () => window.clearInterval(timer)
   }, [code, strips, load])
 

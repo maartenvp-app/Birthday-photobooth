@@ -31,7 +31,7 @@ export async function GET(request) {
   // store is only listed about four times a minute however many screens are open
   return Response.json(
     { strips },
-    { headers: { 'cache-control': 'public, max-age=0, s-maxage=15' } },
+    { headers: { 'cache-control': 'public, max-age=0, s-maxage=60' } },
   )
 }
 
