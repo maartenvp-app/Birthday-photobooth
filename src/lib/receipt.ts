@@ -299,6 +299,31 @@ export function canPrintReceipts(): boolean {
 
 let device: Bt | null = null
 let writer: Bt | null = null
+// the printer says how many packets it has room for: "01 05" when you connect,
+// then "01 01" each time it has finished with one. once those messages have
+// been seen, a packet only goes out when there is room for it, so the printer's
+// memory never overflows (which made it stop halfway through a receipt)
+let credits = 0
+let creditMode = false
+const creditWaiters: (() => void)[] = []
+
+function onNotify(event: Bt) {
+  const value: DataView = event.target.value
+  if (value.byteLength === 2 && value.getUint8(0) === 0x01) {
+    creditMode = true
+    credits += value.getUint8(1)
+    while (credits > 0 && creditWaiters.length) creditWaiters.shift()?.()
+  }
+}
+
+async function waitForRoom() {
+  if (!creditMode) return
+  if (credits <= 0) {
+    // if the printer stays quiet for 3 seconds, carry on anyway
+    await Promise.race([new Promise<void>((resolve) => creditWaiters.push(resolve)), sleep(3000)])
+  }
+  credits = Math.max(0, credits - 1)
+}
 
 async function connectPrinter(): Promise<void> {
   const nav = navigator as Bt
@@ -316,12 +341,18 @@ async function connectPrinter(): Promise<void> {
     const server = await device.gatt.connect()
     const service = await server.getPrimaryService(SERVICE)
     writer = await service.getCharacteristic(WRITE)
-    try {
-      const notify = await service.getCharacteristic(NOTIFY)
-      await notify.startNotifications()
-    } catch {
-      // the acknowledgements are only nice to have
+    credits = 0
+    creditMode = false
+    for (const uuid of [NOTIFY, '0000ff03-0000-1000-8000-00805f9b34fb']) {
+      try {
+        const notify = await service.getCharacteristic(uuid)
+        notify.addEventListener('characteristicvaluechanged', onNotify)
+        await notify.startNotifications()
+      } catch {
+        // the acknowledgements are only nice to have
+      }
     }
+    await sleep(300)
   }
 }
 
@@ -335,16 +366,28 @@ export function forgetPrinter() {
   writer = null
 }
 
+async function writeOnce(part: Uint8Array) {
+  if (writer.properties.write) await writer.writeValue(part)
+  else {
+    await writer.writeValueWithoutResponse(part)
+    await sleep(20)
+  }
+}
+
 // writes that wait for the printer's acknowledgement, in pieces of 100 bytes:
 // the size that worked in the printer test. bigger pieces do not fit one
 // bluetooth packet on this printer and are refused
 async function send(bytes: Uint8Array, chunk = 100) {
   for (let at = 0; at < bytes.length; at += chunk) {
     const part = bytes.slice(at, at + chunk)
-    if (writer.properties.write) await writer.writeValue(part)
-    else {
-      await writer.writeValueWithoutResponse(part)
-      await sleep(20)
+    await waitForRoom()
+    try {
+      await writeOnce(part)
+    } catch (error) {
+      // a busy printer sometimes refuses one write; give it a moment, once
+      await sleep(400)
+      if (!device?.gatt?.connected) throw error
+      await writeOnce(part)
     }
   }
 }
@@ -358,7 +401,7 @@ export async function printReceipt(
 ): Promise<void> {
   progress?.('printer zoeken')
   await connectPrinter()
-  progress?.('verbonden, versturen')
+  progress?.(creditMode ? `verbonden, printer meldt ruimte (${credits})` : 'verbonden, versturen')
   const bytesPerRow = rows[0].length
   await send(new Uint8Array(12))
   await sleep(80)
