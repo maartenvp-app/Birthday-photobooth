@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
-import { printReceipt, renderReceipt } from '../lib/receipt'
-import { captionFamily, ensureFonts } from '../lib/render'
+import { printReceipt, renderReceiptStrip } from '../lib/receipt'
+import { loadFrames } from '../lib/assets'
+import { FILTERS } from '../lib/filters'
 
 // a test bench for the little bluetooth thermal printer: it tries the few
 // protocols these printers are known to speak and logs what the printer says
@@ -261,11 +262,12 @@ export function PrinterTest() {
   // the real receipt from the booth, with four made-up photos, through the same
   // code the booth button uses
   const [preview, setPreview] = useState<string | null>(null)
+  const [frameChoice, setFrameChoice] = useState('feest')
   async function sampleReceipt() {
     setBusy(true)
     say('— Proefbonnetje —')
     try {
-      await ensureFonts()
+      const frames = await loadFrames()
       const shots = [0, 1, 2, 3].map((index) => {
         const canvas = document.createElement('canvas')
         canvas.width = 640
@@ -286,7 +288,18 @@ export function PrinterTest() {
         ctx.fillText(String(index + 1), 320, 262)
         return canvas
       })
-      const { canvas, rows } = await renderReceipt(shots, captionFamily('script'))
+      const frame = frames.find((item) => item.id === frameChoice) ?? frames[0]
+      const { canvas, rows } = await renderReceiptStrip({
+        shots,
+        frame,
+        filter: FILTERS.find((item) => item.id === 'feest') ?? FILTERS[0],
+        exposure: 0.52,
+        paper: 0,
+        stickers: [],
+        caption: 'Femke 26 & Tom 60',
+        subcaption: 'zaterdag 2 januari 2027',
+        captionFace: 'script',
+      })
       setPreview(canvas.toDataURL())
       say(`→ ${rows.length} regels van ${rows[0].length} bytes`)
       await printReceipt(rows)
@@ -333,6 +346,13 @@ export function PrinterTest() {
         <label>
           <input type="checkbox" checked={small} onChange={(event) => setSmall(event.target.checked)} /> klein plaatje
         </label>
+        <select value={frameChoice} onChange={(event) => setFrameChoice(event.target.value)}>
+          {['feest', 'femke-26', 'tom-60', 'ballonnen', 'goud'].map((id) => (
+            <option key={id} value={id}>
+              {id}
+            </option>
+          ))}
+        </select>
         <button onClick={sampleReceipt} disabled={busy}>Proefbonnetje</button>
         <button onClick={copyLog}>Log kopiëren</button>
       </div>

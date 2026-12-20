@@ -6,10 +6,10 @@ import { useCamera } from '../booth/useCamera'
 import { Frame, PAPER_FRAMES, loadFrames } from '../lib/assets'
 import { BOOTH_NAME, PARTY_DATE, PARTY_NAME, PARTY_YEAR } from '../lib/config'
 import { cssFilter, filterById, withExposure } from '../lib/filters'
-import { CaptionFace, PlacedSticker, StripOptions, captionFamily, ensureFonts, renderStrip } from '../lib/render'
+import { CaptionFace, PlacedSticker, StripOptions, renderStrip } from '../lib/render'
 import { CAPTURE_HEIGHT, CAPTURE_WIDTH, STRIP, bleedTop, drawCover } from '../lib/strip'
 import { Handoff, HandoffError, handOff, newStripId, storeStrip } from '../lib/handoff'
-import { canPrintReceipts, printReceipt, renderReceipt } from '../lib/receipt'
+import { canPrintReceipts, printReceipt, renderReceiptStrip } from '../lib/receipt'
 import '../styles/booth.css'
 
 type Phase = 'intro' | 'shoot' | 'develop' | 'edit'
@@ -270,14 +270,13 @@ export function Booth() {
     camera.stop()
   }
 
-  // a receipt on the little bluetooth printer: the photos in black and white
-  // on the roll, with the names and the date
+  // a receipt on the little bluetooth printer: the strip with its frame, in
+  // black and white on the roll
   async function handleReceipt() {
     setBusy('receipt')
     setNote(null)
     try {
-      await ensureFonts()
-      const { rows } = await renderReceipt(shots, captionFamily('script'))
+      const { rows } = await renderReceiptStrip(stripOptions)
       await printReceipt(rows)
       setNote('het bonnetje komt eruit')
     } catch (error) {

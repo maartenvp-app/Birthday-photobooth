@@ -1,4 +1,5 @@
 import { PARTY_DATE } from './config'
+import { StripOptions, renderStrip } from './render'
 
 // the receipt version of a strip, for the little bluetooth thermal printer
 // (Crafts&Co mini pocket printer, model D1_LJ20C, a Luck Jingle printer).
@@ -134,6 +135,122 @@ export async function renderReceipt(shots: (HTMLCanvasElement | null)[], scriptF
     }
     rows.push(row)
   }
+  return { canvas, rows }
+}
+
+// the strip itself on the receipt, with its frame: the frame is drawn once
+// with empty windows and once with the photos, so every dot is known to be
+// either frame or photo. the frame is lightened, so a dark frame does not
+// turn into a slab of black on the paper, and the photos get their own levels
+export async function renderReceiptStrip(options: StripOptions): Promise<{ canvas: HTMLCanvasElement; rows: Uint8Array[] }> {
+  const empty = options.shots.map(() => null)
+  const [framed, frameOnly] = await Promise.all([renderStrip(options), renderStrip({ ...options, shots: empty })])
+  const width = RECEIPT_WIDTH
+  const height = Math.round((framed.height * width) / framed.width)
+
+  const scaled = (source: HTMLCanvasElement) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(source, 0, 0, width, height)
+    return ctx.getImageData(0, 0, width, height).data
+  }
+  const full = scaled(framed)
+  const frame = scaled(frameOnly)
+
+  const gray = new Float32Array(width * height)
+  const isPhoto = new Uint8Array(width * height)
+  const histogram = new Array(256).fill(0)
+  let photoCount = 0
+  for (let i = 0; i < width * height; i += 1) {
+    const alpha = full[i * 4 + 3]
+    const luminance = 0.299 * full[i * 4] + 0.587 * full[i * 4 + 1] + 0.114 * full[i * 4 + 2]
+    // what is see-through on the strip (outside its edge) prints as paper
+    const value = alpha < 128 ? 255 : luminance
+    gray[i] = value
+    if (alpha >= 128 && frame[i * 4 + 3] < 128) {
+      isPhoto[i] = 1
+      histogram[Math.round(value)] += 1
+      photoCount += 1
+    }
+  }
+  const percentile = (p: number) => {
+    let seen = 0
+    for (let v = 0; v < 256; v += 1) {
+      seen += histogram[v]
+      if (seen >= photoCount * p) return v
+    }
+    return 255
+  }
+  const low = percentile(0.02)
+  const high = Math.max(low + 1, percentile(0.98))
+  // the frame becomes line art: lines, words and icons solid black, colour
+  // fills a light dotted tint, the paper white. a dark frame (navy, black and
+  // gold) is turned inside out first, so its light lines and words are the ink
+  let frameSum = 0
+  let frameCount = 0
+  for (let i = 0; i < gray.length; i += 1) {
+    if (!isPhoto[i] && full[i * 4 + 3] >= 128) {
+      frameSum += gray[i]
+      frameCount += 1
+    }
+  }
+  const darkFrame = frameCount > 0 && frameSum / frameCount < 110
+  // the outlines of every coloured shape (a pink balloon, a blue present) are
+  // found from the colour edges, so light shapes keep a crisp outline too
+  const colourAt = (i: number) => [frame[i * 4], frame[i * 4 + 1], frame[i * 4 + 2]]
+  const edge = new Uint8Array(width * height)
+  for (let y = 1; y < height - 1; y += 1) {
+    for (let x = 1; x < width - 1; x += 1) {
+      const i = y * width + x
+      if (isPhoto[i] || frame[i * 4 + 3] < 128) continue
+      const [r, g, b] = colourAt(i)
+      let strongest = 0
+      for (const j of [i + 1, i + width]) {
+        if (frame[j * 4 + 3] < 128 || isPhoto[j]) continue
+        const [r2, g2, b2] = colourAt(j)
+        strongest = Math.max(strongest, Math.abs(r - r2) + Math.abs(g - g2) + Math.abs(b - b2))
+      }
+      if (strongest > 90) edge[i] = 1
+    }
+  }
+  for (let i = 0; i < gray.length; i += 1) {
+    if (isPhoto[i]) {
+      const stretched = Math.min(1, Math.max(0, (gray[i] - low) / (high - low)))
+      gray[i] = 255 * Math.pow(stretched, 0.85)
+    } else if (full[i * 4 + 3] >= 128) {
+      const tone = darkFrame ? 255 - gray[i] : gray[i]
+      if (tone < 120 || edge[i]) gray[i] = 0
+      else if (tone > 235) gray[i] = 255
+      else gray[i] = 215 + ((tone - 120) / 115) * 40
+    }
+  }
+  const bits = dither(gray, width, height)
+
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')!
+  const image = ctx.createImageData(width, height)
+  const bytesPerRow = width / 8
+  const rows: Uint8Array[] = []
+  for (let y = 0; y < height; y += 1) {
+    const row = new Uint8Array(bytesPerRow)
+    for (let x = 0; x < width; x += 1) {
+      const i = y * width + x
+      const black = bits[i] === 1
+      if (black) row[x >> 3] |= 0x80 >> (x & 7)
+      const v = black ? 0 : 255
+      image.data[i * 4] = v
+      image.data[i * 4 + 1] = v
+      image.data[i * 4 + 2] = v
+      image.data[i * 4 + 3] = 255
+    }
+    rows.push(row)
+  }
+  ctx.putImageData(image, 0, 0)
   return { canvas, rows }
 }
 
