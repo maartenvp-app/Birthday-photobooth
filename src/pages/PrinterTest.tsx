@@ -104,6 +104,7 @@ export function PrinterTest() {
   const [log, setLog] = useState<string[]>([])
   const [width, setWidth] = useState(384)
   const [busy, setBusy] = useState(false)
+  const [small, setSmall] = useState(true)
   const deviceRef = useRef<Bt | null>(null)
   const writeRef = useRef<Bt | null>(null)
   const repliesRef = useRef<Uint8Array[]>([])
@@ -121,6 +122,7 @@ export function PrinterTest() {
       const device = await nav.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES })
       deviceRef.current = device
       say(`Gekozen: ${device.name ?? '(geen naam)'}`)
+      device.addEventListener('gattserverdisconnected', () => say('!! verbinding met de printer is weg (printer uit?)'))
       const server = await device.gatt.connect()
       const services = await server.getPrimaryServices()
       let best: Bt | null = null
@@ -162,13 +164,17 @@ export function PrinterTest() {
     }
   }
 
-  async function send(bytes: Uint8Array, chunk = 180, pause = 15) {
+  // small chunks with a pause and, where the printer allows it, a write that
+  // waits for the printer's acknowledgement: a cheap printer that is flooded
+  // faster than it prints tends to reset itself, which looks like switching off
+  async function send(bytes: Uint8Array, step = '', chunk = 100, pause = 40) {
     const ch = writeRef.current
     if (!ch) throw new Error('niet verbonden')
+    if (step) say(`→ ${step} (${bytes.length} bytes${bytes.length <= 16 ? `: ${hex(bytes)}` : ''})`)
     for (let at = 0; at < bytes.length; at += chunk) {
       const part = bytes.slice(at, at + chunk)
-      if (ch.properties.writeWithoutResponse) await ch.writeValueWithoutResponse(part)
-      else await ch.writeValue(part)
+      if (ch.properties.write) await ch.writeValue(part)
+      else await ch.writeValueWithoutResponse(part)
       if (pause) await sleep(pause)
     }
   }
@@ -188,47 +194,54 @@ export function PrinterTest() {
 
   const info = () =>
     run('Info', async () => {
-      await send(new Uint8Array([0x10, 0xff, 0x70]))
-      await sleep(600)
-      await send(new Uint8Array([0x10, 0xff, 0x20, 0xf0]))
-      await sleep(600)
-      await send(new Uint8Array([0x10, 0xff, 0x40]))
-      await sleep(600)
+      await send(new Uint8Array([0x10, 0xff, 0x70]), 'alle info')
+      await sleep(800)
+      await send(new Uint8Array([0x10, 0xff, 0x20, 0xf0]), 'model')
+      await sleep(800)
+      await send(new Uint8Array([0x10, 0xff, 0x40]), 'status')
+      await sleep(800)
     })
 
   // the luck jingle / lujiang family: enable 10 ff f1 03, stop 10 ff f1 45
   const lujiang = (enable: number[], stop: number[], name: string) =>
     run(name, async () => {
-      const { rows } = testBitmap(width)
-      await send(new Uint8Array([0x10, 0xff, 0x10, 0x00, 0x02]))
-      await sleep(150)
-      await send(new Uint8Array([0x10, 0xff, 0x84, 0x02]))
+      const { rows } = testBitmap(width, small ? 48 : 220)
+      await send(new Uint8Array(12), 'wakker maken')
       await sleep(100)
-      await send(new Uint8Array(12))
-      await send(new Uint8Array(enable))
-      await sleep(50)
-      await send(rasterGsv0(rows, width / 8))
+      await send(new Uint8Array(enable), 'printen aan')
+      await sleep(150)
+      await send(rasterGsv0(rows, width / 8), 'plaatje')
+      await sleep(800)
+      await send(new Uint8Array([0x1b, 0x4a, 0x60]), 'papier door')
       await sleep(500)
-      await send(new Uint8Array([0x1b, 0x4a, 0x60]))
-      await sleep(300)
-      await send(new Uint8Array(stop))
+      await send(new Uint8Array(stop), 'printen klaar')
+      await sleep(2000)
+    })
+
+  // the smallest possible thing: just feed some blank paper
+  const feed = () =>
+    run('Papier doorvoeren', async () => {
+      await send(new Uint8Array([0x1b, 0x4a, 0x60]), 'ESC J (papier door)')
+      await sleep(1500)
+      await send(new Uint8Array([0x10, 0x0c]), '10 0C (papier door, variant)')
       await sleep(1500)
     })
 
   // plain esc/pos: init, raster, feed
   const escpos = () =>
     run('Test C (ESC/POS)', async () => {
-      const { rows } = testBitmap(width)
-      await send(new Uint8Array([0x1b, 0x40]))
-      await send(rasterGsv0(rows, width / 8))
-      await send(new Uint8Array([0x1b, 0x64, 0x04]))
+      const { rows } = testBitmap(width, small ? 48 : 220)
+      await send(new Uint8Array([0x1b, 0x40]), 'ESC @ (reset)')
+      await send(rasterGsv0(rows, width / 8), 'plaatje')
+      await send(new Uint8Array([0x1b, 0x64, 0x04]), 'papier door')
       await sleep(1500)
     })
 
   // the "cat printer" family
   const cat = () =>
     run('Test D (cat printer)', async () => {
-      const { rows } = testBitmap(width)
+      const { rows } = testBitmap(width, small ? 48 : 220)
+      say('→ cat printer: start')
       await send(catCommand(0xa3, [0x00]))
       await send(catCommand(0xa4, [0x33]))
       await send(catCommand(0xaf, [0x10, 0x2e]))
@@ -236,7 +249,7 @@ export function PrinterTest() {
       await send(catCommand(0xbd, [0x23]))
       await send(catCommand(0xa6, [0xaa, 0x55, 0x17, 0x38, 0x44, 0x5f, 0x5f, 0x5f, 0x44, 0x38, 0x2c]))
       for (const row of rows) {
-        await send(catCommand(0xa2, Array.from(row, reverseBits)), 180, 4)
+        await send(catCommand(0xa2, Array.from(row, reverseBits)), '', 100, 8)
       }
       await send(catCommand(0xa1, [0x60, 0x00]))
       await send(catCommand(0xa6, [0xaa, 0x55, 0x17, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x17]))
@@ -252,11 +265,13 @@ export function PrinterTest() {
       <h2 style={{ marginTop: 0 }}>Printertest</h2>
       <p>
         Zet de printer aan (niet verbonden met de app op je telefoon). Tik op <b>Verbinden</b>, kies de printer,
-        tik op <b>Info</b> en daarna één voor één op de tests. Wacht na elke test even.
+        tik op <b>Info</b>, dan <b>Papier door</b>, en daarna één voor één op de tests. Gaat de printer uit,
+        zet hem weer aan en tik opnieuw op <b>Verbinden</b> voor de volgende test. Stuur daarna het log.
       </p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
         <button onClick={connect} disabled={busy}>Verbinden</button>
         <button onClick={info} disabled={busy}>Info</button>
+        <button onClick={feed} disabled={busy}>Papier door</button>
         <button onClick={() => lujiang([0x10, 0xff, 0xf1, 0x03], [0x10, 0xff, 0xf1, 0x45], 'Test A (Luck)')} disabled={busy}>
           Test A
         </button>
@@ -272,6 +287,9 @@ export function PrinterTest() {
             <option value={576}>576 px (80 mm)</option>
             <option value={96}>96 px (labels)</option>
           </select>
+        </label>
+        <label>
+          <input type="checkbox" checked={small} onChange={(event) => setSmall(event.target.checked)} /> klein plaatje
         </label>
         <button onClick={copyLog}>Log kopiëren</button>
       </div>
