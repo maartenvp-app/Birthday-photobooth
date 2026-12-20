@@ -479,7 +479,9 @@ export async function printReceipt(
   const total = body.length
   await send(body, 100, (sent) => progress?.(`regels ${Math.round((sent / total) * rows.length)} van ${rows.length}`, sent / total))
   await sleep(150)
-  await send(new Uint8Array([0x1b, 0x4a, 0xa0]))
+  // just enough paper after the print to tear it off past the strip: 88 dots
+  // is 11 mm at 8 dots per mm (it was 20 mm, which left too much white)
+  await send(new Uint8Array([0x1b, 0x4a, 0x58]))
   await sleep(300)
   await send(new Uint8Array([0x10, 0xff, 0xf1, 0x45]))
   progress?.('klaar')
