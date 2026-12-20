@@ -306,9 +306,10 @@ export function forgetPrinter() {
   writer = null
 }
 
-// writes that wait for the printer's acknowledgement, in pieces that fit one
-// bluetooth packet: the printer then sets the pace and never gets flooded
-async function send(bytes: Uint8Array, chunk = 180) {
+// writes that wait for the printer's acknowledgement, in pieces of 100 bytes:
+// the size that worked in the printer test. bigger pieces do not fit one
+// bluetooth packet on this printer and are refused
+async function send(bytes: Uint8Array, chunk = 100) {
   for (let at = 0; at < bytes.length; at += chunk) {
     const part = bytes.slice(at, at + chunk)
     if (writer.properties.write) await writer.writeValue(part)
@@ -321,8 +322,10 @@ async function send(bytes: Uint8Array, chunk = 180) {
 
 // the sequence that printed in the printer test (test A): wake, enable, the
 // picture as GS v 0 raster blocks, feed, done
-export async function printReceipt(rows: Uint8Array[]): Promise<void> {
+export async function printReceipt(rows: Uint8Array[], progress?: (step: string) => void): Promise<void> {
+  progress?.('printer zoeken')
   await connectPrinter()
+  progress?.('verbonden, versturen')
   const bytesPerRow = rows[0].length
   await send(new Uint8Array(12))
   await sleep(80)
@@ -337,9 +340,11 @@ export async function printReceipt(rows: Uint8Array[]): Promise<void> {
     body.set(header, 0)
     part.forEach((row, index) => body.set(row, header.length + index * bytesPerRow))
     await send(body)
+    progress?.(`regels ${Math.min(start + block, rows.length)} van ${rows.length}`)
     await sleep(150)
   }
   await send(new Uint8Array([0x1b, 0x4a, 0xa0]))
   await sleep(300)
   await send(new Uint8Array([0x10, 0xff, 0xf1, 0x45]))
+  progress?.('klaar')
 }

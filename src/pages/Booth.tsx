@@ -277,14 +277,14 @@ export function Booth() {
     setNote(null)
     try {
       const { rows } = await renderReceiptStrip(stripOptions)
-      await printReceipt(rows)
+      await printReceipt(rows, (step) => setNote(`bonnetje: ${step}`))
       setNote('het bonnetje komt eruit')
     } catch (error) {
       const message = String(error)
       setNote(
         message.includes('cancel') || message.includes('NotFoundError')
           ? 'geen printer gekozen'
-          : 'printen lukte niet: staat de printer aan? probeer het nog eens',
+          : `printen lukte niet (${message.slice(0, 80)}). staat de printer aan?`,
       )
     } finally {
       setBusy(null)

@@ -302,7 +302,7 @@ export function PrinterTest() {
       })
       setPreview(canvas.toDataURL())
       say(`→ ${rows.length} regels van ${rows[0].length} bytes`)
-      await printReceipt(rows)
+      await printReceipt(rows, (step) => say(`→ ${step}`))
       say('Proefbonnetje verstuurd.')
     } catch (error) {
       say(`Proefbonnetje: fout ${String(error)}`)
