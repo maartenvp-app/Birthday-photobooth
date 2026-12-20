@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { printReceipt, renderReceipt } from '../lib/receipt'
+import { captionFamily, ensureFonts } from '../lib/render'
 
 // a test bench for the little bluetooth thermal printer: it tries the few
 // protocols these printers are known to speak and logs what the printer says
@@ -256,6 +258,46 @@ export function PrinterTest() {
       await sleep(1500)
     })
 
+  // the real receipt from the booth, with four made-up photos, through the same
+  // code the booth button uses
+  const [preview, setPreview] = useState<string | null>(null)
+  async function sampleReceipt() {
+    setBusy(true)
+    say('— Proefbonnetje —')
+    try {
+      await ensureFonts()
+      const shots = [0, 1, 2, 3].map((index) => {
+        const canvas = document.createElement('canvas')
+        canvas.width = 640
+        canvas.height = 480
+        const ctx = canvas.getContext('2d')!
+        const gradient = ctx.createLinearGradient(0, 0, 640, 480)
+        gradient.addColorStop(0, ['#f4b', '#4bf', '#fb4', '#4f8'][index])
+        gradient.addColorStop(1, '#222')
+        ctx.fillStyle = gradient
+        ctx.fillRect(0, 0, 640, 480)
+        ctx.fillStyle = '#fde'
+        ctx.beginPath()
+        ctx.arc(320, 230, 120, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = '#222'
+        ctx.font = 'bold 90px sans-serif'
+        ctx.textAlign = 'center'
+        ctx.fillText(String(index + 1), 320, 262)
+        return canvas
+      })
+      const { canvas, rows } = await renderReceipt(shots, captionFamily('script'))
+      setPreview(canvas.toDataURL())
+      say(`→ ${rows.length} regels van ${rows[0].length} bytes`)
+      await printReceipt(rows)
+      say('Proefbonnetje verstuurd.')
+    } catch (error) {
+      say(`Proefbonnetje: fout ${String(error)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   function copyLog() {
     void navigator.clipboard?.writeText(log.join('\n'))
   }
@@ -291,11 +333,13 @@ export function PrinterTest() {
         <label>
           <input type="checkbox" checked={small} onChange={(event) => setSmall(event.target.checked)} /> klein plaatje
         </label>
+        <button onClick={sampleReceipt} disabled={busy}>Proefbonnetje</button>
         <button onClick={copyLog}>Log kopiëren</button>
       </div>
       <pre style={{ background: '#111', color: '#9f9', padding: 12, fontSize: 12, whiteSpace: 'pre-wrap', minHeight: 200 }}>
         {log.join('\n') || 'Nog niets…'}
       </pre>
+      {preview && <img src={preview} alt="voorbeeld van het bonnetje" style={{ width: 192, border: '1px solid #ccc' }} />}
     </div>
   )
 }
