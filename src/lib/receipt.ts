@@ -197,7 +197,17 @@ export async function renderReceiptStrip(options: StripOptions, look: ReceiptLoo
   const [framed, frameOnly] = await Promise.all([renderStrip(options), renderStrip({ ...options, shots: empty })])
   // the strip without the see-through margin around it, so it is printed
   // across the full width of the paper, edge to edge
-  const box = opaqueBox(framed)
+  const outer = opaqueBox(framed)
+  // and without the frame's sides and outer line: the photo windows run from
+  // 60 to 600 of the strip's 660 width, so cropping to them puts the photos
+  // across the whole printable width. the decorations above and the names
+  // below stay
+  const box = {
+    x: outer.x + outer.w * (60 / 660),
+    y: outer.y + outer.h * 0.012,
+    w: outer.w * (540 / 660),
+    h: outer.h * 0.976,
+  }
   const width = RECEIPT_WIDTH
   const height = Math.round((box.h * width) / box.w)
 
@@ -269,8 +279,27 @@ export async function renderReceiptStrip(options: StripOptions, look: ReceiptLoo
       if (strongest > 90) edge[i] = 1
     }
   }
+  // the frame's outlines around each photo would print as black lines between
+  // the photos; the bits of frame right next to a photo become paper instead,
+  // so the photos are separated by clean white
+  const nearPhoto = new Uint8Array(width * height)
+  const reach = 4
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const i = y * width + x
+      if (isPhoto[i]) continue
+      let near = false
+      for (let d = 1; d <= reach && !near; d += 1) {
+        if ((y - d >= 0 && isPhoto[i - d * width]) || (y + d < height && isPhoto[i + d * width])) near = true
+        else if ((x - d >= 0 && isPhoto[i - d]) || (x + d < width && isPhoto[i + d])) near = true
+      }
+      if (near) nearPhoto[i] = 1
+    }
+  }
   for (let i = 0; i < gray.length; i += 1) {
-    if (isPhoto[i]) {
+    if (nearPhoto[i]) {
+      gray[i] = 255
+    } else if (isPhoto[i]) {
       const stretched = Math.min(1, Math.max(0, (gray[i] - low) / (high - low)))
       gray[i] = 255 * Math.pow(stretched, look.gamma)
     } else if (full[i * 4 + 3] >= 128) {
