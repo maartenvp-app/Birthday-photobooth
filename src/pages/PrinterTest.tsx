@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { DEFAULT_DENSITY, ReceiptLook, printReceipt, renderReceiptStrip, textRows } from '../lib/receipt'
+import { DEFAULT_DENSITY, ReceiptLook, connectPrinter, printReceipt, renderReceiptStrip, textRows } from '../lib/receipt'
 import { loadFrames } from '../lib/assets'
 import { FILTERS } from '../lib/filters'
 
@@ -343,6 +343,8 @@ export function PrinterTest() {
     setBusy(true)
     say('— Proefbonnetje —')
     try {
+      // the printer first, while the tap still counts; the photos after
+      await connectPrinter()
       const rows = await buildReceipt()
       const started = performance.now()
       await printReceipt(rows, (step) => say(`→ ${step}`), DEFAULT_DENSITY)
@@ -360,6 +362,8 @@ export function PrinterTest() {
     setBusy(true)
     say('— Drie dichtheden —')
     try {
+      // the printer first, while the tap still counts; the photos after
+      await connectPrinter()
       const rows = await buildReceipt()
       const names = ['1 licht', '2 normaal', '3 donker']
       for (let density = 0; density <= 2; density += 1) {

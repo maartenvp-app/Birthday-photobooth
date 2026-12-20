@@ -9,7 +9,7 @@ import { cssFilter, filterById, withExposure } from '../lib/filters'
 import { CaptionFace, PlacedSticker, StripOptions, renderStrip } from '../lib/render'
 import { CAPTURE_HEIGHT, CAPTURE_WIDTH, STRIP, bleedTop, drawCover } from '../lib/strip'
 import { Handoff, HandoffError, handOff, newStripId, storeStrip } from '../lib/handoff'
-import { canPrintReceipts, printReceipt, renderReceiptStrip } from '../lib/receipt'
+import { canPrintReceipts, connectPrinter, printReceipt, renderReceiptStrip } from '../lib/receipt'
 import '../styles/booth.css'
 
 type Phase = 'intro' | 'shoot' | 'develop' | 'edit'
@@ -278,6 +278,7 @@ export function Booth() {
     setBusy('receipt')
     setNote(null)
     try {
+      await connectPrinter()
       const [{ rows }, colour] = await Promise.all([renderReceiptStrip(stripOptions), renderStrip(stripOptions)])
       // while it prints, the screen shows the strip sliding out of a printer,
       // as far as it has been sent

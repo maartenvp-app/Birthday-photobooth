@@ -461,7 +461,9 @@ async function waitForRoom() {
   credits = Math.max(0, credits - 1)
 }
 
-async function connectPrinter(): Promise<void> {
+// call this first thing after a tap: the browser only shows its list of
+// bluetooth devices straight after the tap, not seconds later
+export async function connectPrinter(): Promise<void> {
   const nav = navigator as Bt
   if (!nav.bluetooth) throw new Error('deze browser kan geen bluetooth (gebruik Chrome, Edge of Bluefy)')
   if (!device) {
