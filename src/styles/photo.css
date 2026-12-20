@@ -14,7 +14,7 @@
 .photo-title {
   margin: 0;
   font-family: var(--script);
-  font-weight: 700;
+  font-weight: 400;
   font-size: 34px;
   color: var(--accent);
 }

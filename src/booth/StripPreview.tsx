@@ -205,7 +205,7 @@ export function StripPreview({ options, selectedKey, onSelect, onChange }: Props
               width: sticker.text ? undefined : `${pixelSize}px`,
               fontSize: sticker.text ? `${pixelSize}px` : undefined,
               fontFamily: sticker.text ? captionFamily(options.captionFace) : undefined,
-              fontWeight: sticker.text && options.captionFace === 'script' ? 700 : 400,
+              fontWeight: 400,
               color: sticker.text ? wordInk(options.frame) : undefined,
               transform: `translate(-50%, -50%) rotate(${sticker.rotation}rad)`,
             }}

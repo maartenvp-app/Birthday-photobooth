@@ -642,7 +642,7 @@
   padding: 0 12px;
   font-family: var(--script);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 400;
   color: var(--press);
 }
 
@@ -743,7 +743,7 @@
 .face.script {
   font-family: var(--script);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 400;
 }
 
 .face.serif {
@@ -962,7 +962,7 @@
 .handoff-title {
   margin: 0;
   font-family: var(--script);
-  font-weight: 700;
+  font-weight: 400;
   font-size: 32px;
   color: var(--accent);
 }

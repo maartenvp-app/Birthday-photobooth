@@ -50,7 +50,7 @@ export type StripOptions = {
 export function captionLayout(face: CaptionFace, scale = 1) {
   const base =
     face === 'script'
-      ? { big: 92, small: 48, bigShift: -26, smallShift: 44, weight: 700 }
+      ? { big: 80, small: 40, bigShift: -24, smallShift: 46, weight: 400 }
       : { big: 64, small: 34, bigShift: -26, smallShift: 44, weight: 400 }
   return {
     ...base,
@@ -61,7 +61,10 @@ export function captionLayout(face: CaptionFace, scale = 1) {
   }
 }
 
-export const SCRIPT_FONT = '"Caveat", "Brush Script MT", cursive'
+// norican: a free calligraphy script (sil open font licence), close to the
+// lettering the printer's own app prints. bundled with the site, so it also
+// works without the google font service
+export const SCRIPT_FONT = '"Norican", "Caveat", "Brush Script MT", cursive'
 export const SERIF_FONT = '"Instrument Serif", "Iowan Old Style", Georgia, serif'
 
 export function captionFamily(face: CaptionFace): string {
@@ -72,7 +75,7 @@ export async function ensureFonts() {
   if (!document.fonts) return
   try {
     await Promise.all([
-      document.fonts.load('700 96px "Caveat"'),
+      document.fonts.load('400 96px "Norican"'),
       document.fonts.load('400 72px "Instrument Serif"'),
     ])
   } catch {
@@ -133,7 +136,7 @@ async function drawSticker(ctx: CanvasRenderingContext2D, sticker: PlacedSticker
   ctx.rotate(sticker.rotation)
 
   if (sticker.text) {
-    ctx.font = `${options.captionFace === 'script' ? 700 : 400} ${size}px ${captionFamily(options.captionFace)}`
+    ctx.font = `400 ${size}px ${captionFamily(options.captionFace)}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = wordInk(options.frame)
@@ -388,10 +391,10 @@ export async function renderMiniCard(options: StripOptions): Promise<HTMLCanvasE
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillStyle = theme.ink
-  ctx.font = `${script ? 700 : 400} ${script ? 120 : 88}px ${family}`
+  ctx.font = `400 ${script ? 104 : 88}px ${family}`
   ctx.fillText(options.caption, width / 2, wordsMiddle - 34, width - margin * 2)
   ctx.fillStyle = theme.sub
-  ctx.font = `${script ? 600 : 400} ${script ? 58 : 44}px ${family}`
+  ctx.font = `400 ${script ? 50 : 44}px ${family}`
   ctx.fillText(options.subcaption, width / 2, wordsMiddle + 58, width - margin * 2)
 
   layGrain(ctx, width, height, { paper: options.paper })

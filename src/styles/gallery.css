@@ -19,7 +19,7 @@
 .gallery-title {
   margin: 0;
   font-family: var(--script);
-  font-weight: 700;
+  font-weight: 400;
   font-size: 34px;
   color: var(--accent);
 }
@@ -161,7 +161,7 @@
 .slideshow-title {
   margin: 0;
   font-family: var(--script);
-  font-weight: 700;
+  font-weight: 400;
   font-size: clamp(28px, 5vh, 64px);
   color: #ffd1e1;
 }
