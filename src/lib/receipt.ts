@@ -1,5 +1,6 @@
 import { PARTY_DATE } from './config'
 import { StripOptions, renderStrip } from './render'
+import { STRIP } from './strip'
 
 // the receipt version of a strip, for the little bluetooth thermal printer
 // (Crafts&Co mini pocket printer, model D1_LJ20C, a Luck Jingle printer).
@@ -309,16 +310,46 @@ export async function renderReceiptStrip(options: StripOptions, look: ReceiptLoo
       else gray[i] = 215 + ((tone - 120) / 115) * 40
     }
   }
-  const bits = dither(gray, width, height, look.dither)
+  // the photos are made bigger than in the strip: the frame's top (cake,
+  // balloons) and bottom (names, date) are kept, and in between the four
+  // photos go in at 4:3, the shape the camera takes them in, across the whole
+  // printable width. that is a quarter taller than the strip's windows
+  let firstPhotoRow = -1
+  let lastPhotoRow = -1
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (isPhoto[y * width + x]) {
+        if (firstPhotoRow < 0) firstPhotoRow = y
+        lastPhotoRow = y
+        break
+      }
+    }
+  }
+  let finalGray = gray
+  let finalHeight = height
+  if (firstPhotoRow >= 0 && options.shots.some(Boolean)) {
+    const photoHeight = Math.round((width * 3) / 4)
+    const gap = 8
+    const big = await bigPhotos(options, width, photoHeight, look.gamma)
+    const headerRows = firstPhotoRow
+    const footerStart = lastPhotoRow + 1
+    const footerRows = height - footerStart
+    finalHeight = headerRows + big.length * (photoHeight + gap) - gap + footerRows
+    finalGray = new Float32Array(width * finalHeight).fill(255)
+    finalGray.set(gray.subarray(0, headerRows * width), 0)
+    big.forEach((photo, index) => finalGray.set(photo, (headerRows + index * (photoHeight + gap)) * width))
+    finalGray.set(gray.subarray(footerStart * width), (finalHeight - footerRows) * width)
+  }
+  const bits = dither(finalGray, width, finalHeight, look.dither)
 
   const canvas = document.createElement('canvas')
   canvas.width = width
-  canvas.height = height
+  canvas.height = finalHeight
   const ctx = canvas.getContext('2d')!
-  const image = ctx.createImageData(width, height)
+  const image = ctx.createImageData(width, finalHeight)
   const bytesPerRow = width / 8
   const rows: Uint8Array[] = []
-  for (let y = 0; y < height; y += 1) {
+  for (let y = 0; y < finalHeight; y += 1) {
     const row = new Uint8Array(bytesPerRow)
     for (let x = 0; x < width; x += 1) {
       const i = y * width + x
@@ -334,6 +365,57 @@ export async function renderReceiptStrip(options: StripOptions, look: ReceiptLoo
   }
   ctx.putImageData(image, 0, 0)
   return { canvas, rows }
+}
+
+// the four photos with the booth's own look (the same filter and exposure as
+// the strip), each at 4:3, as greys with their own levels. they are drawn by
+// the strip renderer itself, through a plain frame whose windows have that
+// shape, so the look is exactly the one on screen
+async function bigPhotos(options: StripOptions, width: number, height: number, gamma: number): Promise<Float32Array[]> {
+  const w = 600
+  const h = 450
+  const x = (STRIP.width - w) / 2
+  const windows = [0, 1, 2, 3].map((index) => ({ x, y: index * h, width: w, height: h }))
+  const plain = await renderStrip({
+    ...options,
+    stickers: [],
+    caption: '',
+    subcaption: '',
+    frame: { id: 'receipt', name: 'receipt', kind: 'paper', background: '#ffffff', ink: '#000000', windows, caption: null },
+  })
+  const result: Float32Array[] = []
+  options.shots.forEach((shot, index) => {
+    if (!shot) return
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(plain, windows[index].x, windows[index].y, w, h, 0, 0, width, height)
+    const data = ctx.getImageData(0, 0, width, height).data
+    const grey = new Float32Array(width * height)
+    const histogram = new Array(256).fill(0)
+    for (let i = 0; i < width * height; i += 1) {
+      grey[i] = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2]
+      histogram[Math.round(grey[i])] += 1
+    }
+    const percentile = (p: number) => {
+      let seen = 0
+      for (let v = 0; v < 256; v += 1) {
+        seen += histogram[v]
+        if (seen >= width * height * p) return v
+      }
+      return 255
+    }
+    const low = percentile(0.02)
+    const high = Math.max(low + 1, percentile(0.98))
+    for (let i = 0; i < grey.length; i += 1) {
+      const stretched = Math.min(1, Math.max(0, (grey[i] - low) / (high - low)))
+      grey[i] = 255 * Math.pow(stretched, gamma)
+    }
+    result.push(grey)
+  })
+  return result
 }
 
 // ---------------------------------------------------------------- printing
