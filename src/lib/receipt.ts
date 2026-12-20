@@ -166,6 +166,28 @@ export async function renderReceipt(shots: (HTMLCanvasElement | null)[], scriptF
   return { canvas, rows }
 }
 
+function opaqueBox(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  const { width, height } = canvas
+  const data = ctx.getImageData(0, 0, width, height).data
+  let x0 = width
+  let y0 = height
+  let x1 = -1
+  let y1 = -1
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (data[(y * width + x) * 4 + 3] >= 128) {
+        if (x < x0) x0 = x
+        if (x > x1) x1 = x
+        if (y < y0) y0 = y
+        if (y > y1) y1 = y
+      }
+    }
+  }
+  if (x1 < 0) return { x: 0, y: 0, w: width, h: height }
+  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }
+}
+
 // the strip itself on the receipt, with its frame: the frame is drawn once
 // with empty windows and once with the photos, so every dot is known to be
 // either frame or photo. the frame is lightened, so a dark frame does not
@@ -173,8 +195,11 @@ export async function renderReceipt(shots: (HTMLCanvasElement | null)[], scriptF
 export async function renderReceiptStrip(options: StripOptions, look: ReceiptLook = DEFAULT_LOOK): Promise<{ canvas: HTMLCanvasElement; rows: Uint8Array[] }> {
   const empty = options.shots.map(() => null)
   const [framed, frameOnly] = await Promise.all([renderStrip(options), renderStrip({ ...options, shots: empty })])
+  // the strip without the see-through margin around it, so it is printed
+  // across the full width of the paper, edge to edge
+  const box = opaqueBox(framed)
   const width = RECEIPT_WIDTH
-  const height = Math.round((framed.height * width) / framed.width)
+  const height = Math.round((box.h * width) / box.w)
 
   const scaled = (source: HTMLCanvasElement) => {
     const canvas = document.createElement('canvas')
@@ -182,7 +207,7 @@ export async function renderReceiptStrip(options: StripOptions, look: ReceiptLoo
     canvas.height = height
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!
     ctx.imageSmoothingQuality = 'high'
-    ctx.drawImage(source, 0, 0, width, height)
+    ctx.drawImage(source, box.x, box.y, box.w, box.h, 0, 0, width, height)
     return ctx.getImageData(0, 0, width, height).data
   }
   const full = scaled(framed)
@@ -367,7 +392,10 @@ export function forgetPrinter() {
 }
 
 async function writeOnce(part: Uint8Array) {
-  if (writer.properties.write) await writer.writeValue(part)
+  // when the printer reports its room, there is no need to wait for each
+  // packet's receipt as well: that waiting is what made sending slow
+  if (creditMode && writer.properties.writeWithoutResponse) await writer.writeValueWithoutResponse(part)
+  else if (writer.properties.write) await writer.writeValue(part)
   else {
     await writer.writeValueWithoutResponse(part)
     await sleep(20)
@@ -377,7 +405,7 @@ async function writeOnce(part: Uint8Array) {
 // writes that wait for the printer's acknowledgement, in pieces of 100 bytes:
 // the size that worked in the printer test. bigger pieces do not fit one
 // bluetooth packet on this printer and are refused
-async function send(bytes: Uint8Array, chunk = 100) {
+async function send(bytes: Uint8Array, chunk = 100, onSent?: (sent: number) => void) {
   for (let at = 0; at < bytes.length; at += chunk) {
     const part = bytes.slice(at, at + chunk)
     await waitForRoom()
@@ -389,6 +417,8 @@ async function send(bytes: Uint8Array, chunk = 100) {
       if (!device?.gatt?.connected) throw error
       await writeOnce(part)
     }
+    // report about every 4 kB, so the screen can follow along
+    if (onSent && ((at / chunk) % 40 === 39 || at + chunk >= bytes.length)) onSent(Math.min(at + chunk, bytes.length))
   }
 }
 
@@ -410,18 +440,16 @@ export async function printReceipt(
   // the heat setting, in the same place as the luck jingle d1 drivers send it
   await send(new Uint8Array([0x10, 0xff, 0x10, 0x00, Math.max(0, Math.min(2, density))]))
   await sleep(120)
-  // a few hundred rows at a time, so a long receipt never fills the printer's buffer
-  const block = 200
-  for (let start = 0; start < rows.length; start += block) {
-    const part = rows.slice(start, start + block)
-    const header = new Uint8Array([0x1d, 0x76, 0x30, 0x00, bytesPerRow & 0xff, bytesPerRow >> 8, part.length & 0xff, part.length >> 8])
-    const body = new Uint8Array(header.length + part.length * bytesPerRow)
-    body.set(header, 0)
-    part.forEach((row, index) => body.set(row, header.length + index * bytesPerRow))
-    await send(body)
-    progress?.(`regels ${Math.min(start + block, rows.length)} van ${rows.length}`, Math.min(start + block, rows.length) / rows.length)
-    await sleep(150)
-  }
+  // the whole picture as one raster command, sent without pauses: every pause
+  // stops the print head, and each stop left a white line and a little jog
+  // in the print. the printer's room messages keep its memory from overflowing
+  const header = new Uint8Array([0x1d, 0x76, 0x30, 0x00, bytesPerRow & 0xff, bytesPerRow >> 8, rows.length & 0xff, rows.length >> 8])
+  const body = new Uint8Array(header.length + rows.length * bytesPerRow)
+  body.set(header, 0)
+  rows.forEach((row, index) => body.set(row, header.length + index * bytesPerRow))
+  const total = body.length
+  await send(body, 100, (sent) => progress?.(`regels ${Math.round((sent / total) * rows.length)} van ${rows.length}`, sent / total))
+  await sleep(150)
   await send(new Uint8Array([0x1b, 0x4a, 0xa0]))
   await sleep(300)
   await send(new Uint8Array([0x10, 0xff, 0xf1, 0x45]))
