@@ -278,10 +278,23 @@ export function Booth() {
     setBusy('receipt')
     setNote(null)
     try {
-      const { rows } = await renderReceiptStrip(stripOptions)
-      await printReceipt(rows, (step) => setNote(`bonnetje: ${step}`))
-      setNote('het bonnetje komt eruit')
+      const [{ rows }, colour] = await Promise.all([renderReceiptStrip(stripOptions), renderStrip(stripOptions)])
+      // while it prints, the screen shows the strip sliding out of a printer,
+      // as far as it has been sent
+      setPrinting({ preview: colour.toDataURL('image/jpeg', 0.85), fraction: 0, label: 'printer zoeken…', done: false })
+      await printReceipt(rows, (step, fraction) =>
+        setPrinting((current) =>
+          current && {
+            ...current,
+            fraction: fraction ?? current.fraction,
+            label: fraction !== undefined ? 'je bonnetje wordt geprint…' : step === 'printer zoeken' ? 'printer zoeken…' : 'even geduld…',
+          },
+        ),
+      )
+      setPrinting((current) => current && { ...current, fraction: 1, label: 'klaar! pak je bonnetje', done: true })
+      window.setTimeout(() => setPrinting(null), 3500)
     } catch (error) {
+      setPrinting(null)
       const message = String(error)
       setNote(
         message.includes('cancel') || message.includes('NotFoundError')
@@ -300,6 +313,8 @@ export function Booth() {
     window.location.href = '/galerij'
   }
 
+
+  const [printing, setPrinting] = useState<{ preview: string; fraction: number; label: string; done: boolean } | null>(null)
 
   async function handleHandoff() {
     setBusy('handoff')
@@ -514,6 +529,22 @@ export function Booth() {
           </div>
         </div>
       </div>
+
+      {printing && (
+        <div className="printing" role="status" aria-live="polite" onClick={() => printing.done && setPrinting(null)}>
+          <div className="printing-machine">
+            <div className="printing-slot" />
+            <div className="printing-paper">
+              <img
+                src={printing.preview}
+                alt="jouw bonnetje"
+                style={{ transform: `translateY(${-100 + Math.max(6, printing.fraction * 100)}%)` }}
+              />
+            </div>
+          </div>
+          <p className={`printing-label${printing.done ? ' done' : ''}`}>{printing.label}</p>
+        </div>
+      )}
 
       {handoff && (
         <div className="handoff" role="dialog" aria-label="QR-code voor je telefoon" onClick={() => setHandoff(null)}>

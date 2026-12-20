@@ -60,6 +60,9 @@ function useCode(alwaysFresh = false, keep = false) {
   const [code, setCode] = useState(() => rememberedCode(keep))
   const [strips, setStrips] = useState<Strip[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // the code that has already been checked and loaded, so entering it does
+  // not make the page ask the storage a second time right after
+  const loadedRef = useRef<string | null>(null)
 
   const load = useCallback(
     async (attempt: string, fresh = false) => {
@@ -71,6 +74,7 @@ function useCode(alwaysFresh = false, keep = false) {
         return false
       }
       remember(attempt, keep)
+      loadedRef.current = attempt
       setError(null)
       setStrips(result)
       return true
@@ -83,7 +87,7 @@ function useCode(alwaysFresh = false, keep = false) {
   )
 
   useEffect(() => {
-    if (code) void load(code)
+    if (code && loadedRef.current !== code) void load(code)
   }, [code, load])
 
   return { code, setCode, strips, error, load }

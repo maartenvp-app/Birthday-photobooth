@@ -302,6 +302,7 @@ let writer: Bt | null = null
 
 async function connectPrinter(): Promise<void> {
   const nav = navigator as Bt
+  if (!nav.bluetooth) throw new Error('deze browser kan geen bluetooth (gebruik Chrome, Edge of Bluefy)')
   if (!device) {
     device = await nav.bluetooth.requestDevice({
       filters: [{ namePrefix: 'CRAFTS' }, { services: [SERVICE] }],
@@ -350,7 +351,11 @@ async function send(bytes: Uint8Array, chunk = 100) {
 
 // the sequence that printed in the printer test (test A): wake, enable, the
 // picture as GS v 0 raster blocks, feed, done
-export async function printReceipt(rows: Uint8Array[], progress?: (step: string) => void, density: number = DEFAULT_DENSITY): Promise<void> {
+export async function printReceipt(
+  rows: Uint8Array[],
+  progress?: (step: string, fraction?: number) => void,
+  density: number = DEFAULT_DENSITY,
+): Promise<void> {
   progress?.('printer zoeken')
   await connectPrinter()
   progress?.('verbonden, versturen')
@@ -371,7 +376,7 @@ export async function printReceipt(rows: Uint8Array[], progress?: (step: string)
     body.set(header, 0)
     part.forEach((row, index) => body.set(row, header.length + index * bytesPerRow))
     await send(body)
-    progress?.(`regels ${Math.min(start + block, rows.length)} van ${rows.length}`)
+    progress?.(`regels ${Math.min(start + block, rows.length)} van ${rows.length}`, Math.min(start + block, rows.length) / rows.length)
     await sleep(150)
   }
   await send(new Uint8Array([0x1b, 0x4a, 0xa0]))

@@ -1018,3 +1018,81 @@
   text-decoration: none;
   margin-top: -4px;
 }
+
+/* while a receipt prints: a printer slot, and the receipt itself sliding out
+   of it as far as it has been sent to the printer */
+.printing {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 18px;
+  padding: 7vh 20px 20px;
+  background: rgba(24, 12, 20, 0.92);
+  animation: lights-up 220ms ease both;
+}
+
+.printing-machine {
+  /* narrow enough that the whole strip fits under the slot on any screen */
+  width: min(62vw, 230px, 36vh);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.printing-slot {
+  width: 118%;
+  height: 34px;
+  border-radius: 12px;
+  background: linear-gradient(#f4f1f3, #c9c3c8 60%, #a9a2a8);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 -8px 0 #6f6870;
+  position: relative;
+  z-index: 2;
+}
+
+.printing-slot::after {
+  content: '';
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  bottom: 5px;
+  height: 5px;
+  border-radius: 3px;
+  background: #1b1418;
+}
+
+.printing-paper {
+  width: 100%;
+  overflow: hidden;
+  margin-top: -4px;
+}
+
+.printing-paper img {
+  display: block;
+  width: 100%;
+  height: auto;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+  transition: transform 1.1s linear;
+}
+
+.printing-label {
+  margin: 0;
+  color: #f6eef2;
+  font-size: var(--fs-small);
+  letter-spacing: 0.04em;
+  animation: printing-pulse 1.6s ease-in-out infinite;
+}
+
+.printing-label.done {
+  animation: none;
+  font-weight: 700;
+}
+
+@keyframes printing-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
