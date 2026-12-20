@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { printReceipt, renderReceiptStrip } from '../lib/receipt'
+import { DEFAULT_DENSITY, ReceiptLook, printReceipt, renderReceiptStrip, textRows } from '../lib/receipt'
 import { loadFrames } from '../lib/assets'
 import { FILTERS } from '../lib/filters'
 
@@ -263,33 +263,65 @@ export function PrinterTest() {
   // code the booth button uses
   const [preview, setPreview] = useState<string | null>(null)
   const [frameChoice, setFrameChoice] = useState('feest')
-  async function sampleReceipt() {
-    setBusy(true)
-    say('— Proefbonnetje —')
-    try {
-      const frames = await loadFrames()
-      const shots = [0, 1, 2, 3].map((index) => {
-        const canvas = document.createElement('canvas')
-        canvas.width = 640
-        canvas.height = 480
-        const ctx = canvas.getContext('2d')!
-        const gradient = ctx.createLinearGradient(0, 0, 640, 480)
-        gradient.addColorStop(0, ['#f4b', '#4bf', '#fb4', '#4f8'][index])
-        gradient.addColorStop(1, '#222')
-        ctx.fillStyle = gradient
-        ctx.fillRect(0, 0, 640, 480)
-        ctx.fillStyle = '#fde'
-        ctx.beginPath()
-        ctx.arc(320, 230, 120, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.fillStyle = '#222'
-        ctx.font = 'bold 90px sans-serif'
-        ctx.textAlign = 'center'
-        ctx.fillText(String(index + 1), 320, 262)
-        return canvas
-      })
-      const frame = frames.find((item) => item.id === frameChoice) ?? frames[0]
-      const { canvas, rows } = await renderReceiptStrip({
+  const [ditherChoice, setDitherChoice] = useState<ReceiptLook['dither']>('floyd')
+  const [useCamera, setUseCamera] = useState(true)
+
+  // four photos for the test: from the camera if it works (a real face shows
+  // far better how the print looks), otherwise made-up pictures
+  async function testShots(): Promise<HTMLCanvasElement[]> {
+    if (useCamera && navigator.mediaDevices?.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 1280, height: 960 } })
+        const video = document.createElement('video')
+        video.muted = true
+        video.playsInline = true
+        video.srcObject = stream
+        await video.play()
+        await new Promise((resolve) => setTimeout(resolve, 1200))
+        const shots: HTMLCanvasElement[] = []
+        for (let index = 0; index < 4; index += 1) {
+          const canvas = document.createElement('canvas')
+          canvas.width = video.videoWidth || 640
+          canvas.height = video.videoHeight || 480
+          canvas.getContext('2d')!.drawImage(video, 0, 0, canvas.width, canvas.height)
+          shots.push(canvas)
+          await new Promise((resolve) => setTimeout(resolve, 700))
+        }
+        stream.getTracks().forEach((track) => track.stop())
+        say('→ foto’s van de camera')
+        return shots
+      } catch (error) {
+        say(`→ camera lukte niet (${String(error)}), nepfoto’s`)
+      }
+    }
+    return [0, 1, 2, 3].map((index) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 640
+      canvas.height = 480
+      const ctx = canvas.getContext('2d')!
+      const gradient = ctx.createLinearGradient(0, 0, 640, 480)
+      gradient.addColorStop(0, ['#f4b', '#4bf', '#fb4', '#4f8'][index])
+      gradient.addColorStop(1, '#222')
+      ctx.fillStyle = gradient
+      ctx.fillRect(0, 0, 640, 480)
+      ctx.fillStyle = '#fde'
+      ctx.beginPath()
+      ctx.arc(320, 230, 120, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#222'
+      ctx.font = 'bold 90px sans-serif'
+      ctx.textAlign = 'center'
+      ctx.fillText(String(index + 1), 320, 262)
+      return canvas
+    })
+  }
+
+  async function buildReceipt() {
+    const frames = await loadFrames()
+    const shots = await testShots()
+    const frame = frames.find((item) => item.id === frameChoice) ?? frames[0]
+    const { canvas, rows } = await renderReceiptStrip(
+      {
         shots,
         frame,
         filter: FILTERS.find((item) => item.id === 'feest') ?? FILTERS[0],
@@ -299,13 +331,45 @@ export function PrinterTest() {
         caption: 'Femke 26 & Tom 60',
         subcaption: 'zaterdag 2 januari 2027',
         captionFace: 'script',
-      })
-      setPreview(canvas.toDataURL())
-      say(`→ ${rows.length} regels van ${rows[0].length} bytes`)
-      await printReceipt(rows, (step) => say(`→ ${step}`))
-      say('Proefbonnetje verstuurd.')
+      },
+      { dither: ditherChoice, gamma: 0.85 },
+    )
+    setPreview(canvas.toDataURL())
+    say(`→ ${rows.length} regels van ${rows[0].length} bytes`)
+    return rows
+  }
+
+  async function sampleReceipt() {
+    setBusy(true)
+    say('— Proefbonnetje —')
+    try {
+      const rows = await buildReceipt()
+      const started = performance.now()
+      await printReceipt(rows, (step) => say(`→ ${step}`), DEFAULT_DENSITY)
+      say(`Proefbonnetje verstuurd in ${((performance.now() - started) / 1000).toFixed(1)} s.`)
     } catch (error) {
       say(`Proefbonnetje: fout ${String(error)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // the same receipt three times, at the printer's three heat settings, each
+  // with its name printed on top, so they can be laid side by side
+  async function densityRow() {
+    setBusy(true)
+    say('— Drie dichtheden —')
+    try {
+      const rows = await buildReceipt()
+      const names = ['1 licht', '2 normaal', '3 donker']
+      for (let density = 0; density <= 2; density += 1) {
+        const started = performance.now()
+        await printReceipt([...textRows(names[density]), ...rows], (step) => say(`→ ${names[density]}: ${step}`), density)
+        say(`${names[density]} verstuurd in ${((performance.now() - started) / 1000).toFixed(1)} s.`)
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+      }
+    } catch (error) {
+      say(`Drie dichtheden: fout ${String(error)}`)
     } finally {
       setBusy(false)
     }
@@ -353,7 +417,15 @@ export function PrinterTest() {
             </option>
           ))}
         </select>
+        <select value={ditherChoice} onChange={(event) => setDitherChoice(event.target.value as ReceiptLook['dither'])}>
+          <option value="floyd">Floyd–Steinberg</option>
+          <option value="atkinson">Atkinson</option>
+        </select>
+        <label>
+          <input type="checkbox" checked={useCamera} onChange={(event) => setUseCamera(event.target.checked)} /> camera
+        </label>
         <button onClick={sampleReceipt} disabled={busy}>Proefbonnetje</button>
+        <button onClick={densityRow} disabled={busy}>Drie dichtheden</button>
         <button onClick={copyLog}>Log kopiëren</button>
       </div>
       <pre style={{ background: '#111', color: '#9f9', padding: 12, fontSize: 12, whiteSpace: 'pre-wrap', minHeight: 200 }}>

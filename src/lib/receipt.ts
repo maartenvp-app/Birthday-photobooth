@@ -18,10 +18,38 @@ function cover(ctx: CanvasRenderingContext2D, image: CanvasImageSource, iw: numb
   ctx.drawImage(image, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h)
 }
 
-// thermal paper only does black or nothing, so the greys become a pattern of
-// dots. atkinson dithering keeps faces lighter and crisper than the usual
-// floyd–steinberg, which matters on a print this small
-function dither(gray: Float32Array, width: number, height: number): Uint8Array {
+// how the receipt is made. floyd–steinberg is the default for photos: it is
+// what the open-source drivers for this printer family (luck jingle d1) use,
+// and in tests on small thermal printers it kept face shadows and small text
+// best. atkinson throws a quarter of the error away, so it prints lighter and
+// loses shadow detail. density is the printer's own heat setting:
+// 10 ff 10 00 nn with 0 light, 1 normal, 2 dark
+export type ReceiptLook = { dither: 'floyd' | 'atkinson'; gamma: number }
+export const DEFAULT_LOOK: ReceiptLook = { dither: 'floyd', gamma: 0.85 }
+export const DEFAULT_DENSITY = 1
+
+function floyd(gray: Float32Array, width: number, height: number): Uint8Array {
+  const out = new Uint8Array(width * height)
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const i = y * width + x
+      const old = gray[i]
+      const black = old < 128
+      out[i] = black ? 1 : 0
+      const error = old - (black ? 0 : 255)
+      if (x + 1 < width) gray[i + 1] += (error * 7) / 16
+      if (y + 1 < height) {
+        if (x > 0) gray[i + width - 1] += (error * 3) / 16
+        gray[i + width] += (error * 5) / 16
+        if (x + 1 < width) gray[i + width + 1] += error / 16
+      }
+    }
+  }
+  return out
+}
+
+function dither(gray: Float32Array, width: number, height: number, kind: ReceiptLook['dither'] = 'atkinson'): Uint8Array {
+  if (kind === 'floyd') return floyd(gray, width, height)
   const out = new Uint8Array(width * height)
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -142,7 +170,7 @@ export async function renderReceipt(shots: (HTMLCanvasElement | null)[], scriptF
 // with empty windows and once with the photos, so every dot is known to be
 // either frame or photo. the frame is lightened, so a dark frame does not
 // turn into a slab of black on the paper, and the photos get their own levels
-export async function renderReceiptStrip(options: StripOptions): Promise<{ canvas: HTMLCanvasElement; rows: Uint8Array[] }> {
+export async function renderReceiptStrip(options: StripOptions, look: ReceiptLook = DEFAULT_LOOK): Promise<{ canvas: HTMLCanvasElement; rows: Uint8Array[] }> {
   const empty = options.shots.map(() => null)
   const [framed, frameOnly] = await Promise.all([renderStrip(options), renderStrip({ ...options, shots: empty })])
   const width = RECEIPT_WIDTH
@@ -219,7 +247,7 @@ export async function renderReceiptStrip(options: StripOptions): Promise<{ canva
   for (let i = 0; i < gray.length; i += 1) {
     if (isPhoto[i]) {
       const stretched = Math.min(1, Math.max(0, (gray[i] - low) / (high - low)))
-      gray[i] = 255 * Math.pow(stretched, 0.85)
+      gray[i] = 255 * Math.pow(stretched, look.gamma)
     } else if (full[i * 4 + 3] >= 128) {
       const tone = darkFrame ? 255 - gray[i] : gray[i]
       if (tone < 120 || edge[i]) gray[i] = 0
@@ -227,7 +255,7 @@ export async function renderReceiptStrip(options: StripOptions): Promise<{ canva
       else gray[i] = 215 + ((tone - 120) / 115) * 40
     }
   }
-  const bits = dither(gray, width, height)
+  const bits = dither(gray, width, height, look.dither)
 
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -322,7 +350,7 @@ async function send(bytes: Uint8Array, chunk = 100) {
 
 // the sequence that printed in the printer test (test A): wake, enable, the
 // picture as GS v 0 raster blocks, feed, done
-export async function printReceipt(rows: Uint8Array[], progress?: (step: string) => void): Promise<void> {
+export async function printReceipt(rows: Uint8Array[], progress?: (step: string) => void, density: number = DEFAULT_DENSITY): Promise<void> {
   progress?.('printer zoeken')
   await connectPrinter()
   progress?.('verbonden, versturen')
@@ -330,6 +358,9 @@ export async function printReceipt(rows: Uint8Array[], progress?: (step: string)
   await send(new Uint8Array(12))
   await sleep(80)
   await send(new Uint8Array([0x10, 0xff, 0xf1, 0x03]))
+  await sleep(120)
+  // the heat setting, in the same place as the luck jingle d1 drivers send it
+  await send(new Uint8Array([0x10, 0xff, 0x10, 0x00, Math.max(0, Math.min(2, density))]))
   await sleep(120)
   // a few hundred rows at a time, so a long receipt never fills the printer's buffer
   const block = 200
@@ -347,4 +378,27 @@ export async function printReceipt(rows: Uint8Array[], progress?: (step: string)
   await sleep(300)
   await send(new Uint8Array([0x10, 0xff, 0xf1, 0x45]))
   progress?.('klaar')
+}
+
+// a line of plain text as receipt rows, to label test prints
+export function textRows(text: string, height = 44): Uint8Array[] {
+  const canvas = document.createElement('canvas')
+  canvas.width = RECEIPT_WIDTH
+  canvas.height = height
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, RECEIPT_WIDTH, height)
+  ctx.fillStyle = '#000'
+  ctx.font = '700 26px sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(text, RECEIPT_WIDTH / 2, height / 2, RECEIPT_WIDTH - 10)
+  const data = ctx.getImageData(0, 0, RECEIPT_WIDTH, height).data
+  const rows: Uint8Array[] = []
+  for (let y = 0; y < height; y += 1) {
+    const row = new Uint8Array(RECEIPT_WIDTH / 8)
+    for (let x = 0; x < RECEIPT_WIDTH; x += 1) if (data[(y * RECEIPT_WIDTH + x) * 4] < 128) row[x >> 3] |= 0x80 >> (x & 7)
+    rows.push(row)
+  }
+  return rows
 }
