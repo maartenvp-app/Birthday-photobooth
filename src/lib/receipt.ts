@@ -412,6 +412,42 @@ export async function renderReceiptStrip(
 // the strip), each at 4:3, as greys with their own levels. they are drawn by
 // the strip renderer itself, through a plain frame whose windows have that
 // shape, so the look is exactly the one on screen
+
+// more punch for thermal paper, which only knows black dots and white: local
+// contrast (each pixel pushed away from the average around it, like clarity
+// in a photo app) and an s-curve, so faces stand out from a grey room
+function punch(grey: Float32Array, width: number, height: number, amount = 0.7, radius = 10): Float32Array {
+  const blurred = new Float32Array(grey.length)
+  const row = new Float32Array(Math.max(width, height) + 1)
+  const temp = new Float32Array(grey.length)
+  for (let y = 0; y < height; y += 1) {
+    row[0] = 0
+    for (let x = 0; x < width; x += 1) row[x + 1] = row[x] + grey[y * width + x]
+    for (let x = 0; x < width; x += 1) {
+      const a = Math.max(0, x - radius)
+      const b = Math.min(width, x + radius + 1)
+      temp[y * width + x] = (row[b] - row[a]) / (b - a)
+    }
+  }
+  for (let x = 0; x < width; x += 1) {
+    row[0] = 0
+    for (let y = 0; y < height; y += 1) row[y + 1] = row[y] + temp[y * width + x]
+    for (let y = 0; y < height; y += 1) {
+      const a = Math.max(0, y - radius)
+      const b = Math.min(height, y + radius + 1)
+      blurred[y * width + x] = (row[b] - row[a]) / (b - a)
+    }
+  }
+  const out = new Float32Array(grey.length)
+  for (let i = 0; i < grey.length; i += 1) {
+    const local = grey[i] + amount * (grey[i] - blurred[i])
+    const t = Math.min(1, Math.max(0, local / 255))
+    const curved = t + 0.55 * (t * t * (3 - 2 * t) - t)
+    out[i] = 255 * curved
+  }
+  return out
+}
+
 async function bigPhotos(options: StripOptions, width: number, height: number, gamma: number): Promise<Float32Array[]> {
   const w = 600
   const h = 450
@@ -454,7 +490,7 @@ async function bigPhotos(options: StripOptions, width: number, height: number, g
       const stretched = Math.min(1, Math.max(0, (grey[i] - low) / (high - low)))
       grey[i] = 255 * Math.pow(stretched, gamma)
     }
-    result.push(grey)
+    result.push(punch(grey, width, height))
   })
   return result
 }
@@ -656,7 +692,7 @@ async function layoutPhoto(options: StripOptions, index: number, w: number, h: n
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(plain, window.x, window.y, ww, wh, 0, 0, w, h)
-  return levelled(ctx.getImageData(0, 0, w, h).data, w * h, gamma)
+  return punch(levelled(ctx.getImageData(0, 0, w, h).data, w * h, gamma), w, h)
 }
 
 function levelled(data: Uint8ClampedArray, count: number, gamma: number): Float32Array {
@@ -705,7 +741,7 @@ export async function receiptFromImage(url: string, look: ReceiptLook = DEFAULT_
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(image, border, 0, sourceWidth, image.naturalHeight, 0, 0, width, height)
-  const gray = levelled(ctx.getImageData(0, 0, width, height).data, width * height, look.gamma)
+  const gray = punch(levelled(ctx.getImageData(0, 0, width, height).data, width * height, look.gamma), width, height)
   return finishReceipt(gray, width, height, look.dither)
 }
 
