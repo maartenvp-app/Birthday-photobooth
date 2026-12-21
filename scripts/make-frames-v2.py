@@ -18,12 +18,10 @@ OUT = os.path.join(os.path.dirname(__file__), '..', 'public', 'frames')
 # id, name in the booth, drawing, where the band is, names line, date (None: no
 # room for one), ink for anything the booth writes on top (nothing, normally)
 CHOSEN = [
-    ('klassiek', 'klassiek', design.s01, 'bottom', None, '2 januari 2027', '#2a1424'),
     ('confetti', 'confetti', design.s03, 'bottom', None, "za 2 jan '27", '#2a1424'),
     ('taart', 'taart', design.s04, 'top', 'Femke & Tom', None, '#2a1424'),
     ('cijferballonnen', 'ballonnen 26 60', design.s05, 'top', 'Femke & Tom', None, '#1f3a6b'),
     ('vlaggenlijn', 'vlaggenlijn', design.s06, 'top', None, None, '#2a1424'),
-    ('discobal', 'discobal', design.s08, 'top', None, None, '#ff9ad5'),
     ('bubbels', 'bubbels', design.s09, 'bottom', None, None, '#7a5a16'),
     ('ballonnen', 'ballonnen', design.s10, 'bottom', None, None, '#1f3a6b'),
     ('feesthoedjes', 'feesthoedjes', design.s11, 'top', 'Femke & Tom', None, '#2a1424'),

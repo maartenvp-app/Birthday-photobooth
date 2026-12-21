@@ -1,53 +1,6 @@
 {
   "items": [
     {
-      "id": "klassiek",
-      "name": "klassiek",
-      "kind": "strip",
-      "src": "/frames/klassiek.png",
-      "background": null,
-      "ink": "#2a1424",
-      "art": {
-        "left": 0,
-        "top": 0,
-        "width": 600,
-        "height": 1800,
-        "source": {
-          "width": 600,
-          "height": 1800
-        },
-        "bleedTop": 0
-      },
-      "windows": [
-        {
-          "x": 18,
-          "y": 18,
-          "width": 564,
-          "height": 388
-        },
-        {
-          "x": 18,
-          "y": 424,
-          "width": 564,
-          "height": 388
-        },
-        {
-          "x": 18,
-          "y": 830,
-          "width": 564,
-          "height": 388
-        },
-        {
-          "x": 18,
-          "y": 1236,
-          "width": 564,
-          "height": 388
-        }
-      ],
-      "caption": null,
-      "band": "bottom"
-    },
-    {
       "id": "confetti",
       "name": "confetti",
       "kind": "strip",
@@ -195,53 +148,6 @@
       "src": "/frames/vlaggenlijn.png",
       "background": null,
       "ink": "#2a1424",
-      "art": {
-        "left": 0,
-        "top": 0,
-        "width": 600,
-        "height": 1800,
-        "source": {
-          "width": 600,
-          "height": 1800
-        },
-        "bleedTop": 0
-      },
-      "windows": [
-        {
-          "x": 18,
-          "y": 176,
-          "width": 564,
-          "height": 388
-        },
-        {
-          "x": 18,
-          "y": 582,
-          "width": 564,
-          "height": 388
-        },
-        {
-          "x": 18,
-          "y": 988,
-          "width": 564,
-          "height": 388
-        },
-        {
-          "x": 18,
-          "y": 1394,
-          "width": 564,
-          "height": 388
-        }
-      ],
-      "caption": null,
-      "band": "top"
-    },
-    {
-      "id": "discobal",
-      "name": "discobal",
-      "kind": "strip",
-      "src": "/frames/discobal.png",
-      "background": null,
-      "ink": "#ff9ad5",
       "art": {
         "left": 0,
         "top": 0,
