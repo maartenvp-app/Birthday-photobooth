@@ -1,3 +1,4 @@
+import { canPrintReceipts, connectPrinter, printReceipt, receiptFromImage } from '../lib/receipt'
 import { inPage } from '../lib/navigate'
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { zip } from 'fflate'
@@ -129,6 +130,31 @@ function CodeGate({ onCode, error }: { onCode: (code: string) => void; error: st
 export function Gallery() {
   const { code, setCode, strips, error, load } = useCode(true)
   const [open, setOpen] = useState<Strip | null>(null)
+  const [printing, setPrinting] = useState<string | null>(null)
+
+  // print a strip again on the receipt printer (the printer stays paired when
+  // coming here from the booth, because the page does not reload)
+  async function printAgain(strip: Strip) {
+    if (!canPrintReceipts()) {
+      window.alert('Printen kan in deze browser niet (geen bluetooth). Gebruik de Bluefy-app op de iPad of Chrome op Android.')
+      return
+    }
+    setPrinting('printer zoeken…')
+    try {
+      await connectPrinter()
+      setPrinting('voorbereiden…')
+      const { rows } = await receiptFromImage(stripImageUrl(strip.id))
+      await printReceipt(rows, (_step, fraction) => {
+        if (fraction !== undefined) setPrinting(`printen ${Math.round(fraction * 100)}%`)
+      })
+      setPrinting('klaar!')
+      window.setTimeout(() => setPrinting(null), 2000)
+    } catch (error) {
+      setPrinting(null)
+      const message = String(error)
+      if (!message.includes('cancel') && !message.includes('NotFoundError')) window.alert(`Printen lukte niet (${message.slice(0, 80)}). Staat de printer aan?`)
+    }
+  }
   const [zipping, setZipping] = useState<string | null>(null)
   const [wiping, setWiping] = useState(false)
 
@@ -241,7 +267,10 @@ export function Gallery() {
         <div className="gallery-overlay" onClick={() => setOpen(null)} role="dialog" aria-label="strip groot">
           <img src={stripImageUrl(open.id)} alt="" onClick={(event) => event.stopPropagation()} />
           <div className="gallery-overlay-actions" onClick={(event) => event.stopPropagation()}>
-            <a className="button" href={stripImageUrl(open.id, window.location.origin, true)} download>
+            <button className="button" disabled={!!printing} onClick={() => void printAgain(open)}>
+              {printing ?? 'Printen'}
+            </button>
+            <a className="button quiet" href={stripImageUrl(open.id, window.location.origin, true)} download>
               Downloaden
             </a>
             <button className="button quiet" onClick={() => setOpen(null)}>

@@ -643,6 +643,29 @@ function levelled(data: Uint8ClampedArray, count: number, gamma: number): Float3
   return grey
 }
 
+// a receipt from a finished strip image, for printing again from the gallery:
+// the whole strip scaled to the printer's width, its greys levelled, dithered
+export async function receiptFromImage(url: string, look: ReceiptLook = DEFAULT_LOOK): Promise<{ canvas: HTMLCanvasElement; rows: Uint8Array[] }> {
+  const image = new Image()
+  image.crossOrigin = 'anonymous'
+  image.src = url
+  await image.decode()
+  const width = RECEIPT_WIDTH
+  // the strip's 18 px side borders (of 600) are cut off, so the photos run
+  // across the whole printable width, as on a receipt from the booth
+  const border = Math.round((image.naturalWidth * 18) / 600)
+  const sourceWidth = image.naturalWidth - border * 2
+  const height = Math.round((image.naturalHeight * width) / sourceWidth)
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(image, border, 0, sourceWidth, image.naturalHeight, 0, 0, width, height)
+  const gray = levelled(ctx.getImageData(0, 0, width, height).data, width * height, look.gamma)
+  return finishReceipt(gray, width, height, look.dither)
+}
+
 function finishReceipt(gray: Float32Array, width: number, height: number, kind: ReceiptLook['dither']) {
   const bits = dither(gray, width, height, kind)
   const canvas = document.createElement('canvas')

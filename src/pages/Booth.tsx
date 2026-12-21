@@ -327,6 +327,7 @@ export function Booth() {
           },
         ),
       )
+      lastRowsRef.current = rows
       setPrinting((current) => current && { ...current, fraction: 1, label: 'klaar! scheur je bonnetje af', done: true })
     } catch (error) {
       setPrinting(null)
@@ -338,6 +339,23 @@ export function Booth() {
       )
     } finally {
       setBusy(null)
+    }
+  }
+
+  // the same receipt once more, for a guest who wants a second one
+  const lastRowsRef = useRef<Uint8Array[] | null>(null)
+  async function printAgain() {
+    const rows = lastRowsRef.current
+    if (!rows) return
+    setPrinting((current) => current && { ...current, fraction: 0, label: 'nog een keer…', done: false })
+    try {
+      await connectPrinter()
+      await printReceipt(rows, (_step, fraction) =>
+        setPrinting((current) => current && { ...current, fraction: fraction ?? current.fraction, label: 'je bonnetje wordt geprint…' }),
+      )
+      setPrinting((current) => current && { ...current, fraction: 1, label: 'klaar! scheur je bonnetje af', done: true })
+    } catch (error) {
+      setPrinting((current) => current && { ...current, label: `printen lukte niet: ${String(error).slice(0, 60)}`, done: true })
     }
   }
 
@@ -655,6 +673,9 @@ export function Booth() {
             <div className="printing-actions" onClick={(event) => event.stopPropagation()}>
               <button className="button quiet" onClick={() => setPrinting(null)}>
                 Terug
+              </button>
+              <button className="button quiet" onClick={() => void printAgain()}>
+                Opnieuw printen
               </button>
               <button className="button next-guest" onClick={() => { setPrinting(null); startOver() }}>
                 Klaar · volgende gast
