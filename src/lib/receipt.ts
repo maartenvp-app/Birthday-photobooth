@@ -761,8 +761,10 @@ export async function connectPrinter(): Promise<void> {
   }
   if (!device) {
     remember(
+      // every nearby device is listed, as on the printer test page that worked
+      // in bluefy: a name filter left the list empty on the ipad
       await nav.bluetooth.requestDevice({
-        filters: [{ namePrefix: 'CRAFTS' }, { services: [SERVICE] }],
+        acceptAllDevices: true,
         optionalServices: [SERVICE],
       }),
     )
