@@ -96,6 +96,7 @@ export function Booth() {
   const [mirrored, setMirrored] = useState(true)
   const [countdown, setCountdown] = useState<number | null>(null)
   const [flashing, setFlashing] = useState(false)
+  const [screenFlash, setScreenFlash] = useState(0)
   const [shooting, setShooting] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
@@ -174,7 +175,12 @@ export function Booth() {
         }
         if (sequenceRef.current !== runId) return
         setCountdown(0)
+        // the whole screen goes white just before the photo, like a real
+        // flash: it lights the faces in front of the screen, and the photo is
+        // taken while it is at full brightness
+        setScreenFlash((count) => count + 1)
         setFlashing(true)
+        await sleep(140)
         const shot = grabFrame()
         await sleep(160)
         setFlashing(false)
@@ -384,6 +390,7 @@ export function Booth() {
     const pending = shots.filter((shot) => !shot).length
     return (
       <div className="booth shoot">
+        {screenFlash > 0 && flashing && <div key={screenFlash} className="screen-flash" aria-hidden="true" />}
         <header className="bar">
           <span className="mark">{BOOTH_NAME}</span>
           <span className="bar-note">{filledShots.length} van {STRIP.photoCount} gemaakt</span>
@@ -530,6 +537,8 @@ export function Booth() {
           </div>
         </div>
       </div>
+
+      {screenFlash > 0 && flashing && <div key={screenFlash} className="screen-flash" aria-hidden="true" />}
 
       {printing && (
         <div className="printing" role="status" aria-live="polite" onClick={() => printing.done && setPrinting(null)}>

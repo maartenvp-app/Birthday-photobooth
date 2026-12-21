@@ -1096,3 +1096,24 @@
     opacity: 0.45;
   }
 }
+
+/* the flash: the whole screen white for a moment while the photo is taken,
+   then fading out */
+.screen-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: #fff;
+  pointer-events: none;
+  animation: screen-flash 300ms ease-out both;
+}
+
+@keyframes screen-flash {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
