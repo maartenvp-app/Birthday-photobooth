@@ -309,9 +309,25 @@ export async function renderReceiptStrip(
     return out
   }
   const eroded = minMax(minMax(drawn, true, true), true, false)
-  const opened = minMax(minMax(eroded, false, true), false, false)
+  // a shape counts as wide as a whole: everything drawn that is connected
+  // to a wide core (so the narrow tip of a flag stays part of the flag)
   const wide = new Uint8Array(width * height)
-  for (let i = 0; i < wide.length; i += 1) wide[i] = drawn[i] & opened[i]
+  const queue: number[] = []
+  for (let i = 0; i < eroded.length; i += 1) {
+    if (eroded[i] && drawn[i]) {
+      wide[i] = 1
+      queue.push(i)
+    }
+  }
+  for (let q = 0; q < queue.length; q += 1) {
+    const i = queue[q]
+    const x = i % width
+    for (const j of [x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, i - width, i + width]) {
+      if (j < 0 || j >= wide.length || wide[j] || !drawn[j]) continue
+      wide[j] = 1
+      queue.push(j)
+    }
+  }
   const edge = new Uint8Array(width * height)
   for (let y = 1; y < height - 1; y += 1) {
     for (let x = 1; x < width - 1; x += 1) {
