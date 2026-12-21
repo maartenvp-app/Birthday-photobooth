@@ -737,9 +737,18 @@ function remember(chosen: Bt) {
     setPrinterState('lost')
     // a printer that dozed off or was out of reach for a moment: try to get
     // it back without anyone having to choose it again
-    window.setTimeout(() => {
-      if (printerState === 'lost') void connectPrinter().catch(() => setPrinterState('lost'))
-    }, 1500)
+    // try every few seconds for about a minute: the printer may be busy with
+    // another page for a moment, or just waking up
+    let tries = 0
+    const retry = () => {
+      if (printerState !== 'lost' || tries >= 12) return
+      tries += 1
+      void connectPrinter().catch(() => {
+        setPrinterState('lost')
+        window.setTimeout(retry, 5000)
+      })
+    }
+    window.setTimeout(retry, 1500)
   })
 }
 
