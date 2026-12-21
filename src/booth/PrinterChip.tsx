@@ -11,14 +11,14 @@ export default function PrinterChip() {
 
   const label =
     state === 'ready'
-      ? '🖨 printer klaar'
+      ? '● printer klaar'
       : state === 'connecting'
-        ? '🖨 verbinden…'
+        ? 'printer verbinden…'
         : state === 'lost'
-          ? '🖨 printer weg, tik'
+          ? 'printer kwijt · tik'
           : error
-            ? '🖨 niet gelukt, tik'
-            : '🖨 printer koppelen'
+            ? 'niet gelukt · tik'
+            : 'printer koppelen'
 
   return (
     <button

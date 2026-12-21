@@ -809,3 +809,447 @@
     max-height: calc(55dvh - 120px);
   }
 }
+
+
+/* ============================================================ clean pass
+   fewer effects: no confetti or drapes, flat buttons, a calm sign and a
+   smoother curtain. later rules win over the ones above */
+
+.booth.party {
+  background: radial-gradient(1200px 800px at 50% 0%, #3a1630, #1d0b18 70%);
+}
+
+.booth.party .button {
+  min-height: 60px;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  background: #f4d27a;
+  box-shadow: none;
+}
+
+.booth.party .button:active:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: none;
+}
+
+.booth.party .button.quiet {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.28);
+}
+
+.booth.party .button.quiet:active:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.28);
+}
+
+.booth.edit.party .button.next-guest,
+.booth.party .printing .button.next-guest {
+  background: #ff5c93;
+  box-shadow: none;
+}
+
+.corner-link {
+  padding: 10px 18px;
+  font-size: 15px;
+  font-weight: 500;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22);
+}
+
+/* the booth from outside */
+.marquee {
+  padding: 18px 20px;
+  border-radius: 16px 16px 4px 4px;
+  background: #2a0f22;
+  box-shadow: inset 0 0 0 2px #f4d27a;
+}
+
+.marquee-word {
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-shadow: 0 0 14px rgba(244, 210, 122, 0.45);
+}
+
+.marquee:not(.thin)::after {
+  display: none;
+}
+
+.bulb {
+  width: 7px;
+  height: 7px;
+  box-shadow: 0 0 6px rgba(255, 220, 120, 0.7);
+  animation-duration: 2.4s;
+}
+
+.cabinet-body {
+  padding: 16px;
+  background: #f3eff1;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.curtain {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.25), transparent 20%, transparent 85%, rgba(0, 0, 0, 0.3)),
+    repeating-linear-gradient(90deg, #8c1426 0 22px, #a51b30 38px, #8c1426 56px);
+}
+
+.curtain-rail {
+  height: 8px;
+  background: #d9b65e;
+}
+
+.booth-sign {
+  top: 14%;
+  transform: translateX(-50%);
+  border-radius: 10px;
+  background: #fffdf9;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+}
+
+.booth-sign::before,
+.booth-sign::after {
+  width: 1.5px;
+  background: rgba(244, 210, 122, 0.8);
+}
+
+.start-button {
+  min-height: 72px;
+  padding: 0 40px;
+  font-size: clamp(20px, 2.4vw, 26px);
+  font-weight: 600;
+  background: #f4d27a;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  animation: none;
+}
+
+.curtain-window:active .start-button {
+  translate: -50% 2px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.side-strip {
+  animation: none;
+  rotate: 0deg;
+}
+
+.cabinet-foot {
+  height: 12px;
+  background: #2a0f22;
+}
+
+/* inside */
+.party-step {
+  font-size: clamp(28px, 3.4vw, 38px);
+}
+
+.party-back {
+  width: 46px;
+  height: 46px;
+  font-size: 20px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22);
+}
+
+.booth.shoot.party .stage {
+  border-radius: 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.booth.party .countdown {
+  text-shadow: 0 4px 30px rgba(0, 0, 0, 0.45);
+}
+
+.count-lamps {
+  gap: 14px;
+}
+
+.count-lamp {
+  width: 14px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+}
+
+.count-lamp.lit {
+  background: #f4d27a;
+  box-shadow: 0 0 10px rgba(244, 210, 122, 0.7);
+}
+
+.booth.shoot.party .shot-slot {
+  width: 84px;
+  height: 63px;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.2);
+  font-size: 18px;
+}
+
+.booth.shoot.party .shot-slot.filled {
+  box-shadow: 0 0 0 2px #f4d27a;
+}
+
+.booth.shoot.party .actions .button {
+  min-width: 220px;
+  min-height: 68px;
+  font-size: 22px;
+}
+
+.booth.edit.party .panel {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: none;
+}
+
+.booth.edit.party .group-name {
+  font-size: 13px;
+  letter-spacing: 0.24em;
+}
+
+.booth.edit.party .button.print-button {
+  min-height: 60px;
+  font-size: 19px;
+}
+
+.booth.edit.party .edit-layout {
+  padding: 0 24px;
+}
+
+/* ============================================================ phones
+   the ipad layout stays as it is; on a phone everything is stacked, smaller
+   and without the parts that do not fit */
+@media (max-width: 600px) {
+  .booth.intro.party {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 14px 12px 20px;
+  }
+
+  .corner-links {
+    position: static;
+    align-self: flex-end;
+    gap: 8px;
+  }
+
+  .corner-link {
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+
+  .cabinet {
+    width: 100%;
+  }
+
+  .marquee {
+    padding: 16px 10px 14px;
+  }
+
+  .marquee-word {
+    font-size: 26px;
+    letter-spacing: 0.2em;
+    white-space: nowrap;
+  }
+
+  .bulbs {
+    left: 12px;
+    right: 12px;
+  }
+
+  .cabinet-body {
+    padding: 10px;
+  }
+
+  /* no sample strip beside the curtain: there is no room */
+  .cabinet-side {
+    display: none;
+  }
+
+  .curtain-window {
+    height: calc(100dvh - 210px);
+    min-height: 380px;
+  }
+
+  .booth-sign {
+    top: 11%;
+    width: 86%;
+    padding: 14px 12px 12px;
+  }
+
+  .booth-sign-title {
+    font-size: 34px;
+  }
+
+  .booth-sign-date {
+    font-size: 14px;
+  }
+
+  .curtain-window .start-button {
+    width: calc(100% - 36px);
+    justify-content: center;
+    min-height: 62px;
+    padding: 0 16px;
+    font-size: 20px;
+  }
+
+  /* taking photos */
+  .party-bar {
+    min-height: 60px;
+    padding: 8px 12px;
+  }
+
+  .party-step {
+    font-size: 28px;
+  }
+
+  .party-back {
+    left: 10px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .booth.shoot.party .stage {
+    width: 94vw;
+  }
+
+  .booth.shoot.party .shot-slot {
+    width: 72px;
+    height: 54px;
+  }
+
+  .booth.shoot.party .actions .button {
+    min-width: 200px;
+    min-height: 60px;
+    font-size: 20px;
+  }
+
+  /* choosing a frame: the printer is paired on the start screen */
+  .corner-links.in-bar {
+    display: none;
+  }
+
+  /* strip on the left, choices on the right, like the print slot of a booth */
+  .booth.edit.party .edit-layout {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 0 10px 16px;
+    overflow-y: auto;
+  }
+
+  .booth.edit.party .split-handle {
+    display: none;
+  }
+
+  .booth.edit.party .strip-column {
+    flex: 0 0 38vw;
+  }
+
+  .booth.edit.party .strip-surface {
+    width: 38vw;
+  }
+
+  .booth.edit.party .panel {
+    flex: 1;
+    min-width: 0;
+    overflow: visible;
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .booth.edit.party .panel-body {
+    flex: none;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .booth.edit.party .tray.frames {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .booth.edit.party .actions.stacked {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .booth.edit.party .actions.stacked > .button {
+    flex: none;
+    width: 100%;
+    min-height: 50px;
+    padding: 0 8px;
+    font-size: 16px;
+  }
+
+  .booth.edit.party .actions.stacked > .button.print-button {
+    min-height: 56px;
+    font-size: 18px;
+  }
+
+  .booth.edit.party .retake-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .booth.edit.party .retake-row .button {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .booth.party .button {
+    min-height: 54px;
+    font-size: 18px;
+  }
+
+  /* printing: the receipt first, the colour strip and qr code in a row below */
+  .booth.party .printing {
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 24px 12px 16px;
+    overflow-y: auto;
+  }
+
+  .booth.party .printing-machine {
+    width: 52vw;
+  }
+
+  .booth.party .printing-paper {
+    max-height: 44dvh;
+  }
+
+  .printing-colour > img {
+    width: 26vw;
+  }
+
+  .printing-qr {
+    width: 34vw;
+    padding: 8px;
+    font-size: 13px;
+  }
+
+  .printing-caption {
+    font-size: 24px;
+  }
+
+  .printing-actions {
+    position: sticky;
+    bottom: 0;
+    width: 100%;
+    padding-top: 10px;
+    background: linear-gradient(180deg, transparent, rgba(20, 6, 15, 0.96) 30%);
+  }
+
+  .printing-actions .button {
+    flex: 1;
+    padding: 0 10px;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+
+  .booth.party .countdown {
+    font-size: 34vw;
+  }
+}

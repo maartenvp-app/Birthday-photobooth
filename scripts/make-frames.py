@@ -61,6 +61,9 @@ def body(ctx, fill, edge=None, edge_width=0, radius=26):
 
 
 def caption_band(ctx, fill, edge=None):
+    # no box behind the names any more: they sit straight on the frame's own
+    # paper, which the decorations already keep clear
+    return
     x, y, w, h = CAPTION_BAND
     rounded(ctx, x, y, w, h, 18)
     ctx.set_source_rgba(*rgb(fill))

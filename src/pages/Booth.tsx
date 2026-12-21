@@ -10,7 +10,7 @@ import { cssFilter, filterById, withExposure } from '../lib/filters'
 import { CaptionFace, PlacedSticker, StripOptions, renderStrip } from '../lib/render'
 import { CAPTURE_HEIGHT, CAPTURE_WIDTH, STRIP, bleedTop, drawCover } from '../lib/strip'
 import { Handoff, HandoffError, handOff, newStripId, storeStrip } from '../lib/handoff'
-import Confetti, { Bulbs } from '../booth/Confetti'
+import { Bulbs } from '../booth/Confetti'
 import '../styles/party.css'
 import { canPrintReceipts, connectPrinter, printReceipt, renderReceiptStrip } from '../lib/receipt'
 import PrinterChip from '../booth/PrinterChip'
@@ -408,17 +408,16 @@ export function Booth() {
   if (phase === 'intro') {
     return (
       <div className={`booth intro party${opening ? ' opening' : ''}`}>
-        <Confetti />
         <div className="corner-links">
           <PrinterChip />
           <a className="corner-link" {...inPage('/galerij')}>
-            🖼 Galerij
+            Galerij
           </a>
         </div>
 
         <div className="cabinet">
           <div className="marquee">
-            <Bulbs count={14} />
+            <Bulbs count={9} />
             <span className="marquee-word">PHOTO BOOTH</span>
           </div>
 
@@ -432,7 +431,6 @@ export function Booth() {
                 <span className="booth-sign-date">{PARTY_DATE}</span>
               </span>
               <span className="start-button">
-                <span className="start-icon" aria-hidden="true">📸</span>
                 Tik om te beginnen
               </span>
             </button>
@@ -456,11 +454,6 @@ export function Booth() {
     return (
       <div className="booth shoot party">
         {screenFlash > 0 && flashing && <div key={screenFlash} className="screen-flash" aria-hidden="true" />}
-        <span className="drape left" aria-hidden="true" />
-        <span className="drape right" aria-hidden="true" />
-        <div className="marquee thin" aria-hidden="true">
-          <Bulbs count={18} />
-        </div>
         <header className="party-bar">
           <button className="party-back" onClick={() => { cancelSequence(); startOver() }} aria-label="terug naar het begin">
             ←
@@ -469,7 +462,7 @@ export function Booth() {
             {shooting
               ? `foto ${Math.min(filledShots.length + 1, STRIP.photoCount)} van ${STRIP.photoCount}`
               : pending === STRIP.photoCount
-                ? 'kijk in de camera en lach!'
+                ? 'kijk in de camera'
                 : `nog ${pending} te gaan`}
           </span>
         </header>
@@ -522,7 +515,7 @@ export function Booth() {
               disabled={camera.state.status !== 'live'}
               onClick={() => runSequence(shots.map((shot, index) => (shot ? -1 : index)).filter((index) => index >= 0))}
             >
-              {pending === STRIP.photoCount ? 'Start! 📸' : `Verder 📸 (nog ${pending})`}
+              {pending === STRIP.photoCount ? 'Start' : `Verder (nog ${pending})`}
             </button>
           )}
           {filledShots.length === 3 && !shooting && (
@@ -560,10 +553,8 @@ export function Booth() {
 
   return (
     <div className="booth edit party">
-      <span className="drape left" aria-hidden="true" />
-      <span className="drape right" aria-hidden="true" />
       <header className="party-bar">
-        <span className="party-step">gelukt! kies je lijst ✨</span>
+        <span className="party-step">kies je lijst</span>
         <div className="corner-links in-bar">
           <PrinterChip />
         </div>
@@ -592,21 +583,20 @@ export function Booth() {
 
         <div className="panel" ref={panelRef}>
           <div className="panel-body">
-          <h3 className="group-name">kies een lijst</h3>
           <FrameTray frames={frames} activeId={frameId} onPick={setFrameId} />
 
           {note && <p className="note">{note}</p>}
           </div>
 
           <div className="actions stacked">
-            <button className="button" disabled={!!busy} onClick={handleHandoff}>
-              {busy === 'handoff' ? 'QR-code maken…' : '📱 Naar je telefoon (QR)'}
+            <button className="button print-button" disabled={!!busy} onClick={handleReceipt}>
+              {busy === 'receipt' ? 'Printen…' : 'Printen'}
+            </button>
+            <button className="button quiet" disabled={!!busy} onClick={handleHandoff}>
+              {busy === 'handoff' ? 'QR-code maken…' : 'Naar je telefoon'}
             </button>
             <button className="button quiet" disabled={!!busy} onClick={openGallery}>
-              {busy === 'gallery' ? 'Even bewaren…' : '🖼 Galerij'}
-            </button>
-            <button className="button print-button" disabled={!!busy} onClick={handleReceipt}>
-              {busy === 'receipt' ? 'Printen…' : '🧾 Printen'}
+              {busy === 'gallery' ? 'Even bewaren…' : 'Galerij'}
             </button>
             <p className="retake-label">foto opnieuw?</p>
             <div className="retake-row">
@@ -622,7 +612,7 @@ export function Booth() {
               ))}
             </div>
             <button className="button next-guest" onClick={startOver}>
-              Klaar · volgende gast 🎉
+              Klaar · volgende gast
             </button>
           </div>
         </div>
@@ -667,7 +657,7 @@ export function Booth() {
                 Terug
               </button>
               <button className="button next-guest" onClick={() => { setPrinting(null); startOver() }}>
-                Klaar · volgende gast 🎉
+                Klaar · volgende gast
               </button>
             </div>
           )}
