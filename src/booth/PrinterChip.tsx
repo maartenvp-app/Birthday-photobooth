@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { canPrintReceipts, connectPrinter, forgetPrinter, getPrinterState, onPrinterState, restorePrinter } from '../lib/receipt'
+import { canPrintReceipts, connectPrinter, forgetPrinter, getPrinterState, onPrinterState, restorePrinter, showAllDevicesNextTime } from '../lib/receipt'
 
 // a small button for whoever sets up the booth: pair the printer once at the
 // start of the evening, see whether it is still connected, and pick another
@@ -26,11 +26,12 @@ export default function PrinterChip() {
             ? 'niet gelukt · tik'
             : 'printer koppelen'
 
-  async function connect(choose: boolean) {
+  async function connect(choose: boolean, all = false) {
     setOpen(false)
     setError(false)
     try {
       if (choose) forgetPrinter()
+      if (all) showAllDevicesNextTime()
       await connectPrinter()
     } catch {
       setError(true)
@@ -42,10 +43,10 @@ export default function PrinterChip() {
       <button
         className={`corner-link printer-chip ${state}`}
         aria-expanded={open}
-        onClick={() => (state === 'none' && !open ? void connect(false) : setOpen((value) => !value))}
+        onClick={() => (state === 'none' && !open && !error ? void connect(false) : setOpen((value) => !value))}
       >
         {label}
-        {state !== 'none' && <span aria-hidden="true"> ▾</span>}
+        {(state !== 'none' || error) && <span aria-hidden="true"> ▾</span>}
       </button>
       {open && (
         <div className="printer-menu" role="menu">
@@ -56,6 +57,9 @@ export default function PrinterChip() {
           )}
           <button role="menuitem" onClick={() => void connect(true)}>
             andere printer kiezen
+          </button>
+          <button role="menuitem" onClick={() => void connect(true, true)}>
+            alle apparaten tonen
           </button>
         </div>
       )}

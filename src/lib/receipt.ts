@@ -830,8 +830,20 @@ const TEST_PAGE_SERVICES = [
   '0000ae3a-0000-1000-8000-00805f9b34fb',
   '0000fee7-0000-1000-8000-00805f9b34fb',
 ]
+// normally only devices whose name starts with crafts; the whole list is the
+// fallback in case a browser hides the printer's name
+let showAll = false
+export function showAllDevicesNextTime() {
+  showAll = true
+}
 function ask(nav: Bt): Promise<Bt> {
-  return nav.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: TEST_PAGE_SERVICES })
+  const all = showAll
+  showAll = false
+  return nav.bluetooth.requestDevice(
+    all
+      ? { acceptAllDevices: true, optionalServices: TEST_PAGE_SERVICES }
+      : { filters: [{ namePrefix: 'CRAFTS' }, { namePrefix: 'Crafts' }], optionalServices: TEST_PAGE_SERVICES },
+  )
 }
 
 async function openConnection() {
