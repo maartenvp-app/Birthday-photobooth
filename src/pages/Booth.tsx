@@ -377,13 +377,6 @@ export function Booth() {
     }
   }
 
-  // the strip is stored first, so it is already in the gallery when it opens
-  async function openGallery() {
-    setBusy('gallery')
-    await storeLatest()
-    navigate('/galerij')
-  }
-
 
   const [printing, setPrinting] = useState<{
     preview: string
@@ -612,9 +605,6 @@ export function Booth() {
             </button>
             <button className="button quiet" disabled={!!busy} onClick={handleHandoff}>
               {busy === 'handoff' ? 'QR-code maken…' : 'Naar je telefoon'}
-            </button>
-            <button className="button quiet" disabled={!!busy} onClick={openGallery}>
-              {busy === 'gallery' ? 'Even bewaren…' : 'Galerij'}
             </button>
             <p className="retake-label">foto opnieuw?</p>
             <div className="retake-row">
