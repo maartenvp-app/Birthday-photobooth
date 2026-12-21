@@ -1,3 +1,4 @@
+import QRCode from 'qrcode'
 import { canPrintReceipts, connectPrinter, printReceipt, receiptFromImage } from '../lib/receipt'
 import { inPage } from '../lib/navigate'
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react'
@@ -131,6 +132,21 @@ export function Gallery() {
   const { code, setCode, strips, error, load } = useCode(true)
   const [open, setOpen] = useState<Strip | null>(null)
   const [printing, setPrinting] = useState<string | null>(null)
+  const [qr, setQr] = useState<string | null>(null)
+
+  // the guest's qr code for the strip that is open, so it can be found again
+  useEffect(() => {
+    setQr(null)
+    if (!open) return
+    let alive = true
+    const page = `${window.location.origin}/foto?id=${encodeURIComponent(open.id)}`
+    void QRCode.toDataURL(page, { margin: 1, width: 440, errorCorrectionLevel: 'M', color: { dark: '#2a1424', light: '#ffffff' } }).then(
+      (url) => alive && setQr(url),
+    )
+    return () => {
+      alive = false
+    }
+  }, [open])
 
   // print a strip again on the receipt printer (the printer stays paired when
   // coming here from the booth, because the page does not reload)
@@ -266,19 +282,25 @@ export function Gallery() {
       {open && (
         <div className="gallery-overlay" onClick={() => setOpen(null)} role="dialog" aria-label="strip groot">
           <img src={stripImageUrl(open.id)} alt="" onClick={(event) => event.stopPropagation()} />
-          <div className="gallery-overlay-actions" onClick={(event) => event.stopPropagation()}>
-            <button className="button" disabled={!!printing} onClick={() => void printAgain(open)}>
-              {printing ?? 'Printen'}
-            </button>
-            <a className="button quiet" href={stripImageUrl(open.id, window.location.origin, true)} download>
-              Downloaden
-            </a>
-            <button className="button quiet" onClick={() => setOpen(null)}>
-              Sluiten
-            </button>
-            <button className="button quiet gallery-remove" disabled={wiping} onClick={() => void removeOne(open)}>
-              {wiping ? 'Verwijderen…' : 'Verwijderen'}
-            </button>
+          <div className="gallery-overlay-side" onClick={(event) => event.stopPropagation()}>
+            <div className="gallery-qr">
+              {qr ? <img src={qr} alt="qr-code naar deze strip" /> : <span className="gallery-qr-wait" />}
+              <span>scan &amp; bewaar</span>
+            </div>
+            <div className="gallery-overlay-actions">
+              <button className="button gallery-print" disabled={!!printing} onClick={() => void printAgain(open)}>
+                {printing ?? 'Printen'}
+              </button>
+              <a className="button gallery-light" href={stripImageUrl(open.id, window.location.origin, true)} download>
+                Downloaden
+              </a>
+              <button className="button gallery-light" onClick={() => setOpen(null)}>
+                Sluiten
+              </button>
+              <button className="button gallery-light gallery-remove" disabled={wiping} onClick={() => void removeOne(open)}>
+                {wiping ? 'Verwijderen…' : 'Verwijderen'}
+              </button>
+            </div>
           </div>
         </div>
       )}

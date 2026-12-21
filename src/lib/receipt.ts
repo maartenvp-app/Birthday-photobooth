@@ -263,22 +263,60 @@ export async function renderReceiptStrip(
     }
   }
   const darkFrame = frameCount > 0 && frameSum / frameCount < 110
-  // the outlines of every coloured shape (a pink balloon, a blue present) are
-  // found from the colour edges, so light shapes keep a crisp outline too
+  // the frame's drawing is split in two: thin things (letters, numbers,
+  // lines, balloon strings) print solid black with clean edges; wide shapes
+  // (a hat, a balloon) get a black outline and a dotted fill, light or dark
+  // by their colour. white on a shape (the 26 on a hat) stays paper white
   const colourAt = (i: number) => [frame[i * 4], frame[i * 4 + 1], frame[i * 4 + 2]]
+  const toneAt = (i: number) => (darkFrame ? 255 - gray[i] : gray[i])
+  const counts = new Map<number, number>()
+  for (let i = 0; i < gray.length; i += 1) {
+    if (isPhoto[i] || frame[i * 4 + 3] < 128) continue
+    const key = ((frame[i * 4] >> 3) << 10) | ((frame[i * 4 + 1] >> 3) << 5) | (frame[i * 4 + 2] >> 3)
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  let bgKey = 0
+  let bgCount = -1
+  for (const [key, count] of counts) if (count > bgCount) [bgKey, bgCount] = [key, count]
+  const bg = [((bgKey >> 10) & 31) * 8 + 4, ((bgKey >> 5) & 31) * 8 + 4, (bgKey & 31) * 8 + 4]
+  const fromBg = (i: number) => {
+    const [r, g, b] = colourAt(i)
+    return Math.abs(r - bg[0]) + Math.abs(g - bg[1]) + Math.abs(b - bg[2])
+  }
+  const drawn = new Uint8Array(width * height)
+  for (let i = 0; i < gray.length; i += 1) {
+    if (!isPhoto[i] && frame[i * 4 + 3] >= 128 && fromBg(i) > 60 && toneAt(i) < 235) drawn[i] = 1
+  }
+  // wide = what survives an opening with an 11 px square
+  const reachOpen = 5
+  const minMax = (source: Uint8Array, keepMin: boolean, horizontal: boolean) => {
+    const out = new Uint8Array(source.length)
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        let value = keepMin ? 1 : 0
+        for (let d = -reachOpen; d <= reachOpen; d += 1) {
+          const xx = horizontal ? x + d : x
+          const yy = horizontal ? y : y + d
+          const v = xx < 0 || yy < 0 || xx >= width || yy >= height ? 0 : source[yy * width + xx]
+          if (keepMin ? v === 0 : v === 1) {
+            value = keepMin ? 0 : 1
+            break
+          }
+        }
+        out[y * width + x] = value
+      }
+    }
+    return out
+  }
+  const eroded = minMax(minMax(drawn, true, true), true, false)
+  const opened = minMax(minMax(eroded, false, true), false, false)
+  const wide = new Uint8Array(width * height)
+  for (let i = 0; i < wide.length; i += 1) wide[i] = drawn[i] & opened[i]
   const edge = new Uint8Array(width * height)
   for (let y = 1; y < height - 1; y += 1) {
     for (let x = 1; x < width - 1; x += 1) {
       const i = y * width + x
-      if (isPhoto[i] || frame[i * 4 + 3] < 128) continue
-      const [r, g, b] = colourAt(i)
-      let strongest = 0
-      for (const j of [i + 1, i + width]) {
-        if (frame[j * 4 + 3] < 128 || isPhoto[j]) continue
-        const [r2, g2, b2] = colourAt(j)
-        strongest = Math.max(strongest, Math.abs(r - r2) + Math.abs(g - g2) + Math.abs(b - b2))
-      }
-      if (strongest > 90) edge[i] = 1
+      if (wide[i] && (!wide[i - 1] || !wide[i + 1] || !wide[i - width] || !wide[i + width])) edge[i] = 1
     }
   }
   // the frame's outlines around each photo would print as black lines between
@@ -305,10 +343,12 @@ export async function renderReceiptStrip(
       const stretched = Math.min(1, Math.max(0, (gray[i] - low) / (high - low)))
       gray[i] = 255 * Math.pow(stretched, look.gamma)
     } else if (full[i * 4 + 3] >= 128) {
-      const tone = darkFrame ? 255 - gray[i] : gray[i]
-      if (tone < 120 || edge[i]) gray[i] = 0
-      else if (tone > 235) gray[i] = 255
-      else gray[i] = 215 + ((tone - 120) / 115) * 40
+      const tone = toneAt(i)
+      if (!drawn[i]) gray[i] = 255
+      else if (!wide[i]) gray[i] = fromBg(i) > 140 || tone < 150 ? 0 : 255
+      else if (edge[i] || tone < INK) gray[i] = 0
+      else if (tone < DARK_FILL) gray[i] = 80
+      else gray[i] = 175 + ((tone - 120) / 115) * 50
     }
   }
   // the photos are made bigger than in the strip: the frame's top (cake,
@@ -645,6 +685,9 @@ function levelled(data: Uint8ClampedArray, count: number, gamma: number): Float3
 
 // a receipt from a finished strip image, for printing again from the gallery:
 // the whole strip scaled to the printer's width, its greys levelled, dithered
+const INK = 60
+const DARK_FILL = 120
+
 export async function receiptFromImage(url: string, look: ReceiptLook = DEFAULT_LOOK): Promise<{ canvas: HTMLCanvasElement; rows: Uint8Array[] }> {
   const image = new Image()
   image.crossOrigin = 'anonymous'
