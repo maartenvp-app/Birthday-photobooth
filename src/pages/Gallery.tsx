@@ -59,7 +59,7 @@ function timeLabel(at: number): string {
 // the way in to both the gallery and the slideshow: one code, asked once
 // the gallery always asks for the newest list; only the slideshow, which asks
 // every few seconds, is happy with a list the cdn kept for a moment
-function useCode(alwaysFresh = false, keep = false) {
+export function useCode(alwaysFresh = false, keep = false) {
   const [code, setCode] = useState(() => rememberedCode(keep))
   const [strips, setStrips] = useState<Strip[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -96,7 +96,7 @@ function useCode(alwaysFresh = false, keep = false) {
   return { code, setCode, strips, error, load }
 }
 
-function CodeGate({ onCode, error }: { onCode: (code: string) => void; error: string | null }) {
+export function CodeGate({ onCode, error }: { onCode: (code: string) => void; error: string | null }) {
   const [value, setValue] = useState('')
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -259,6 +259,9 @@ export function Gallery() {
           </a>
           <a className="button quiet" {...inPage('/dia')}>
             Diavoorstelling
+          </a>
+          <a className="button quiet" {...inPage('/instellingen')}>
+            Instellingen
           </a>
           <button className="button" disabled={!!zipping || strips.length === 0} onClick={downloadAll}>
             {zipping ? `Downloaden ${zipping}` : 'Alles downloaden'}

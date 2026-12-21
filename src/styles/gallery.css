@@ -341,3 +341,86 @@
     width: 40vw;
   }
 }
+
+/* settings page: controls on one side, the receipt preview on the other */
+.settings-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  align-items: flex-start;
+}
+
+.settings-controls {
+  flex: 1 1 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 520px;
+}
+
+.settings-controls h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.settings-controls input[type='range'] {
+  width: 100%;
+  height: 36px;
+  accent-color: var(--accent);
+}
+
+.settings-choice,
+.settings-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.settings-choice .button {
+  flex: 1;
+  min-height: 52px;
+}
+
+.settings-scale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.settings-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.settings-preview {
+  flex: 0 1 300px;
+}
+
+.settings-preview img {
+  display: block;
+  width: 100%;
+  max-height: 80dvh;
+  object-fit: contain;
+  background: #fbf8f2;
+  padding: 8px;
+  border-radius: 6px;
+  box-shadow: 0 6px 16px rgba(42, 20, 36, 0.18);
+}
+
+.settings-page .printer-menu-wrap {
+  position: relative;
+}
+
+.settings-page .printer-chip {
+  color: #2a1424;
+  background: #fff;
+  border: 1px solid #d9c4cc;
+}
+
+.settings-page .printer-chip.ready {
+  color: #1f6b2e;
+  border-color: #8fd19e;
+}

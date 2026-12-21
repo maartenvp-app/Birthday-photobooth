@@ -1,3 +1,4 @@
+import { getPrintSettings } from './printSettings'
 import { PARTY_DATE } from './config'
 import { StripOptions, ensureFonts, renderStrip } from './render'
 import { STRIP } from './strip'
@@ -432,7 +433,9 @@ export async function renderReceiptStrip(
 // more punch for thermal paper, which only knows black dots and white: local
 // contrast (each pixel pushed away from the average around it, like clarity
 // in a photo app) and an s-curve, so faces stand out from a grey room
-function punch(grey: Float32Array, width: number, height: number, amount = 0.6, radius = 10): Float32Array {
+function punch(grey: Float32Array, width: number, height: number, amount = getPrintSettings().contrast, radius = 10): Float32Array {
+  // lighter or darker as set on the settings page: a gamma on the tones
+  const exponent = 1 - getPrintSettings().brightness / 100
   const blurred = new Float32Array(grey.length)
   const row = new Float32Array(Math.max(width, height) + 1)
   const temp = new Float32Array(grey.length)
@@ -461,7 +464,7 @@ function punch(grey: Float32Array, width: number, height: number, amount = 0.6, 
     const curved = t + 0.55 * (t * t * (3 - 2 * t) - t)
     // the deepest shadows lifted a little: thermal dots spread on the paper,
     // so a near-black area would otherwise print as a solid black patch
-    out[i] = 255 * (0.08 + 0.92 * curved)
+    out[i] = 255 * (0.08 + 0.92 * Math.pow(curved, exponent))
   }
   return out
 }
@@ -1020,7 +1023,7 @@ async function send(bytes: Uint8Array, chunk = 100, onSent?: (sent: number) => v
 export async function printReceipt(
   rows: Uint8Array[],
   progress?: (step: string, fraction?: number) => void,
-  density: number = DEFAULT_DENSITY,
+  density: number = getPrintSettings().density,
 ): Promise<void> {
   progress?.('printer zoeken')
   await connectPrinter()

@@ -162,17 +162,16 @@ export function Booth() {
     canvas.height = CAPTURE_HEIGHT
     const ctx = canvas.getContext('2d')
     if (!ctx) return null
-    if (mirrored) {
-      ctx.translate(canvas.width, 0)
-      ctx.scale(-1, 1)
-    }
+    // the screen shows a mirror image (that is how people expect to see
+    // themselves), but the photo itself is kept the right way round, as in a
+    // real photobooth: text on a shirt reads normally
     // photos are stored undeveloped so the look stays changeable after the
     // shoot, and the strip renderer is the only thing that bakes it in
     drawCover(ctx, video, video.videoWidth, video.videoHeight, 0, 0, canvas.width, canvas.height)
     // a stamp per photo, so the gallery can tell a retake from the photo before
     canvas.dataset.taken = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
     return canvas
-  }, [mirrored])
+  }, [])
 
   const runSequence = useCallback(
     async (targets: number[]) => {
