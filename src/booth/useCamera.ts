@@ -42,6 +42,19 @@ export function useCamera(videoRef: React.RefObject<HTMLVideoElement>) {
         setState({ status: 'error', message: 'deze browser kan de camera niet gebruiken. probeer chrome of safari.' })
         return
       }
+      // the stream stays open between guests: bluefy (and other ipad browsers)
+      // ask for camera permission every time a new one is opened, so an open
+      // stream is simply attached again instead
+      const open = streamRef.current
+      if (open && nextFacing === facing && open.getVideoTracks().some((track) => track.readyState === 'live')) {
+        const video = videoRef.current
+        if (video && video.srcObject !== open) {
+          video.srcObject = open
+          await video.play().catch(() => undefined)
+        }
+        setState({ status: 'live', message: '' })
+        return
+      }
       setState({ status: 'starting', message: '' })
       stop()
       try {

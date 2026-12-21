@@ -213,7 +213,6 @@ export function Booth() {
       if (sequenceRef.current !== runId) return
       setShooting(false)
       setPhase('develop')
-      camera.stop()
     },
     [camera, grabFrame],
   )
@@ -289,7 +288,8 @@ export function Booth() {
     setHandoff(null)
     setNote(null)
     setPhase('intro')
-    camera.stop()
+    // the camera stays on for the next guest, so the browser does not ask for
+    // permission again
   }
 
   // a receipt on the little bluetooth printer: the strip with its frame, in
