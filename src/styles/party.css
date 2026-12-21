@@ -736,7 +736,7 @@
   padding: 8px 7px 14px;
   background: #fbf8f2;
   mix-blend-mode: normal;
-  image-rendering: pixelated;
+  image-rendering: auto;
   clip-path: polygon(0 0, 100% 0, 100% 99%, 95% 100%, 90% 99%, 85% 100%, 80% 99%, 75% 100%, 70% 99%, 65% 100%, 60% 99%, 55% 100%, 50% 99%, 45% 100%, 40% 99%, 35% 100%, 30% 99%, 25% 100%, 20% 99%, 15% 100%, 10% 99%, 5% 100%, 0 99%);
   filter: contrast(0.92) sepia(0.08);
   box-shadow: none;
