@@ -1288,3 +1288,32 @@
 .printer-menu button:active {
   background: rgba(255, 255, 255, 0.1);
 }
+
+/* printing on any screen: the overlay scrolls, and the buttons stay in view at
+   the bottom once the receipt is done */
+.booth.party .printing {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.booth.party .printing-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  justify-content: center;
+  width: 100%;
+  padding: 14px 0 4px;
+  background: linear-gradient(180deg, transparent, rgba(20, 6, 15, 0.97) 35%);
+}
+
+@media (orientation: portrait) {
+  .booth.party .printing-paper {
+    max-height: calc(48dvh - 80px);
+  }
+  .printing-colour > img {
+    width: min(22vw, 150px);
+  }
+  .printing-qr {
+    width: min(26vw, 170px);
+  }
+}

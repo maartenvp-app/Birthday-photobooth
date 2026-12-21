@@ -621,7 +621,7 @@ export function Booth() {
       {screenFlash > 0 && flashing && <div key={screenFlash} className="screen-flash" aria-hidden="true" />}
 
       {printing && (
-        <div className="printing" role="status" aria-live="polite">
+        <div className="printing" role="status" aria-live="polite" onClick={() => printing.done && setPrinting(null)}>
           <div className="printing-columns">
             <div className="printing-side">
               <div className="printing-machine">
@@ -652,7 +652,7 @@ export function Booth() {
           </div>
 
           {printing.done && (
-            <div className="printing-actions">
+            <div className="printing-actions" onClick={(event) => event.stopPropagation()}>
               <button className="button quiet" onClick={() => setPrinting(null)}>
                 Terug
               </button>
