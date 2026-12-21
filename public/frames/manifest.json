@@ -1,145 +1,333 @@
 {
   "items": [
     {
-      "id": "feest",
-      "name": "feest",
+      "id": "klassiek",
+      "name": "klassiek",
       "kind": "strip",
-      "src": "/frames/feest.png",
+      "src": "/frames/klassiek.png",
       "background": null,
       "ink": "#2a1424",
       "art": {
-        "left": 170,
-        "top": 20,
-        "width": 660,
-        "height": 1740,
+        "left": 0,
+        "top": 0,
+        "width": 600,
+        "height": 1800,
         "source": {
-          "width": 1000,
+          "width": 600,
           "height": 1800
         },
-        "bleedTop": 3
+        "bleedTop": 0
       },
       "windows": [
         {
-          "x": 230,
-          "y": 200,
-          "width": 540,
-          "height": 320
+          "x": 18,
+          "y": 18,
+          "width": 564,
+          "height": 388
         },
         {
-          "x": 230,
-          "y": 530,
-          "width": 540,
-          "height": 320
+          "x": 18,
+          "y": 424,
+          "width": 564,
+          "height": 388
         },
         {
-          "x": 230,
-          "y": 860,
-          "width": 540,
-          "height": 320
+          "x": 18,
+          "y": 830,
+          "width": 564,
+          "height": 388
         },
         {
-          "x": 230,
-          "y": 1190,
-          "width": 540,
-          "height": 320
+          "x": 18,
+          "y": 1236,
+          "width": 564,
+          "height": 388
         }
       ],
-      "caption": 1635,
-      "captionScale": 0.82
+      "caption": null,
+      "band": "bottom"
     },
     {
-      "id": "femke-26",
-      "name": "Femke 26",
+      "id": "confetti",
+      "name": "confetti",
       "kind": "strip",
-      "src": "/frames/femke-26.png",
+      "src": "/frames/confetti.png",
       "background": null,
-      "ink": "#b81e57",
+      "ink": "#2a1424",
       "art": {
-        "left": 170,
-        "top": 20,
-        "width": 660,
-        "height": 1740,
+        "left": 0,
+        "top": 0,
+        "width": 600,
+        "height": 1800,
         "source": {
-          "width": 1000,
+          "width": 600,
           "height": 1800
         },
-        "bleedTop": 4
+        "bleedTop": 0
       },
       "windows": [
         {
-          "x": 230,
-          "y": 200,
-          "width": 540,
-          "height": 320
+          "x": 18,
+          "y": 18,
+          "width": 564,
+          "height": 388
         },
         {
-          "x": 230,
-          "y": 530,
-          "width": 540,
-          "height": 320
+          "x": 18,
+          "y": 424,
+          "width": 564,
+          "height": 388
         },
         {
-          "x": 230,
-          "y": 860,
-          "width": 540,
-          "height": 320
+          "x": 18,
+          "y": 830,
+          "width": 564,
+          "height": 388
         },
         {
-          "x": 230,
-          "y": 1190,
-          "width": 540,
-          "height": 320
+          "x": 18,
+          "y": 1236,
+          "width": 564,
+          "height": 388
         }
       ],
-      "caption": 1635,
-      "captionScale": 0.82
+      "caption": null,
+      "band": "bottom"
     },
     {
-      "id": "tom-60",
-      "name": "Tom 60",
+      "id": "taart",
+      "name": "taart",
       "kind": "strip",
-      "src": "/frames/tom-60.png",
+      "src": "/frames/taart.png",
       "background": null,
-      "ink": "#f4d27a",
+      "ink": "#2a1424",
       "art": {
-        "left": 170,
-        "top": 20,
-        "width": 660,
-        "height": 1740,
+        "left": 0,
+        "top": 0,
+        "width": 600,
+        "height": 1800,
         "source": {
-          "width": 1000,
+          "width": 600,
           "height": 1800
         },
-        "bleedTop": 3
+        "bleedTop": 0
       },
       "windows": [
         {
-          "x": 230,
-          "y": 200,
-          "width": 540,
-          "height": 320
+          "x": 18,
+          "y": 176,
+          "width": 564,
+          "height": 388
         },
         {
-          "x": 230,
-          "y": 530,
-          "width": 540,
-          "height": 320
+          "x": 18,
+          "y": 582,
+          "width": 564,
+          "height": 388
         },
         {
-          "x": 230,
-          "y": 860,
-          "width": 540,
-          "height": 320
+          "x": 18,
+          "y": 988,
+          "width": 564,
+          "height": 388
         },
         {
-          "x": 230,
-          "y": 1190,
-          "width": 540,
-          "height": 320
+          "x": 18,
+          "y": 1394,
+          "width": 564,
+          "height": 388
         }
       ],
-      "caption": 1635,
-      "captionScale": 0.82
+      "caption": null,
+      "band": "top"
+    },
+    {
+      "id": "cijferballonnen",
+      "name": "ballonnen 26 60",
+      "kind": "strip",
+      "src": "/frames/cijferballonnen.png",
+      "background": null,
+      "ink": "#1f3a6b",
+      "art": {
+        "left": 0,
+        "top": 0,
+        "width": 600,
+        "height": 1800,
+        "source": {
+          "width": 600,
+          "height": 1800
+        },
+        "bleedTop": 0
+      },
+      "windows": [
+        {
+          "x": 18,
+          "y": 176,
+          "width": 564,
+          "height": 388
+        },
+        {
+          "x": 18,
+          "y": 582,
+          "width": 564,
+          "height": 388
+        },
+        {
+          "x": 18,
+          "y": 988,
+          "width": 564,
+          "height": 388
+        },
+        {
+          "x": 18,
+          "y": 1394,
+          "width": 564,
+          "height": 388
+        }
+      ],
+      "caption": null,
+      "band": "top"
+    },
+    {
+      "id": "vlaggenlijn",
+      "name": "vlaggenlijn",
+      "kind": "strip",
+      "src": "/frames/vlaggenlijn.png",
+      "background": null,
+      "ink": "#2a1424",
+      "art": {
+        "left": 0,
+        "top": 0,
+        "width": 600,
+        "height": 1800,
+        "source": {
+          "width": 600,
+          "height": 1800
+        },
+        "bleedTop": 0
+      },
+      "windows": [
+        {
+          "x": 18,
+          "y": 176,
+          "width": 564,
+          "height": 388
+        },
+        {
+          "x": 18,
+          "y": 582,
+          "width": 564,
+          "height": 388
+        },
+        {
+          "x": 18,
+          "y": 988,
+          "width": 564,
+          "height": 388
+        },
+        {
+          "x": 18,
+          "y": 1394,
+          "width": 564,
+          "height": 388
+        }
+      ],
+      "caption": null,
+      "band": "top"
+    },
+    {
+      "id": "discobal",
+      "name": "discobal",
+      "kind": "strip",
+      "src": "/frames/discobal.png",
+      "background": null,
+      "ink": "#ff9ad5",
+      "art": {
+        "left": 0,
+        "top": 0,
+        "width": 600,
+        "height": 1800,
+        "source": {
+          "width": 600,
+          "height": 1800
+        },
+        "bleedTop": 0
+      },
+      "windows": [
+        {
+          "x": 18,
+          "y": 176,
+          "width": 564,
+          "height": 388
+        },
+        {
+          "x": 18,
+          "y": 582,
+          "width": 564,
+          "height": 388
+        },
+        {
+          "x": 18,
+          "y": 988,
+          "width": 564,
+          "height": 388
+        },
+        {
+          "x": 18,
+          "y": 1394,
+          "width": 564,
+          "height": 388
+        }
+      ],
+      "caption": null,
+      "band": "top"
+    },
+    {
+      "id": "bubbels",
+      "name": "bubbels",
+      "kind": "strip",
+      "src": "/frames/bubbels.png",
+      "background": null,
+      "ink": "#7a5a16",
+      "art": {
+        "left": 0,
+        "top": 0,
+        "width": 600,
+        "height": 1800,
+        "source": {
+          "width": 600,
+          "height": 1800
+        },
+        "bleedTop": 0
+      },
+      "windows": [
+        {
+          "x": 18,
+          "y": 18,
+          "width": 564,
+          "height": 388
+        },
+        {
+          "x": 18,
+          "y": 424,
+          "width": 564,
+          "height": 388
+        },
+        {
+          "x": 18,
+          "y": 830,
+          "width": 564,
+          "height": 388
+        },
+        {
+          "x": 18,
+          "y": 1236,
+          "width": 564,
+          "height": 388
+        }
+      ],
+      "caption": null,
+      "band": "bottom"
     },
     {
       "id": "ballonnen",
@@ -149,91 +337,138 @@
       "background": null,
       "ink": "#1f3a6b",
       "art": {
-        "left": 170,
-        "top": 20,
-        "width": 660,
-        "height": 1740,
+        "left": 0,
+        "top": 0,
+        "width": 600,
+        "height": 1800,
         "source": {
-          "width": 1000,
-          "height": 1800
-        },
-        "bleedTop": 4
-      },
-      "windows": [
-        {
-          "x": 230,
-          "y": 200,
-          "width": 540,
-          "height": 320
-        },
-        {
-          "x": 230,
-          "y": 530,
-          "width": 540,
-          "height": 320
-        },
-        {
-          "x": 230,
-          "y": 860,
-          "width": 540,
-          "height": 320
-        },
-        {
-          "x": 230,
-          "y": 1190,
-          "width": 540,
-          "height": 320
-        }
-      ],
-      "caption": 1635,
-      "captionScale": 0.82
-    },
-    {
-      "id": "goud",
-      "name": "goud",
-      "kind": "strip",
-      "src": "/frames/goud.png",
-      "background": null,
-      "ink": "#f3d27a",
-      "art": {
-        "left": 170,
-        "top": 20,
-        "width": 660,
-        "height": 1740,
-        "source": {
-          "width": 1000,
+          "width": 600,
           "height": 1800
         },
         "bleedTop": 0
       },
       "windows": [
         {
-          "x": 230,
-          "y": 200,
-          "width": 540,
-          "height": 320
+          "x": 18,
+          "y": 18,
+          "width": 564,
+          "height": 388
         },
         {
-          "x": 230,
-          "y": 530,
-          "width": 540,
-          "height": 320
+          "x": 18,
+          "y": 424,
+          "width": 564,
+          "height": 388
         },
         {
-          "x": 230,
-          "y": 860,
-          "width": 540,
-          "height": 320
+          "x": 18,
+          "y": 830,
+          "width": 564,
+          "height": 388
         },
         {
-          "x": 230,
-          "y": 1190,
-          "width": 540,
-          "height": 320
+          "x": 18,
+          "y": 1236,
+          "width": 564,
+          "height": 388
         }
       ],
-      "caption": 1635,
-      "captionScale": 0.82
+      "caption": null,
+      "band": "bottom"
+    },
+    {
+      "id": "feesthoedjes",
+      "name": "feesthoedjes",
+      "kind": "strip",
+      "src": "/frames/feesthoedjes.png",
+      "background": null,
+      "ink": "#2a1424",
+      "art": {
+        "left": 0,
+        "top": 0,
+        "width": 600,
+        "height": 1800,
+        "source": {
+          "width": 600,
+          "height": 1800
+        },
+        "bleedTop": 0
+      },
+      "windows": [
+        {
+          "x": 18,
+          "y": 176,
+          "width": 564,
+          "height": 388
+        },
+        {
+          "x": 18,
+          "y": 582,
+          "width": 564,
+          "height": 388
+        },
+        {
+          "x": 18,
+          "y": 988,
+          "width": 564,
+          "height": 388
+        },
+        {
+          "x": 18,
+          "y": 1394,
+          "width": 564,
+          "height": 388
+        }
+      ],
+      "caption": null,
+      "band": "top"
+    },
+    {
+      "id": "cijferkaarsen",
+      "name": "kaarsjes 26 60",
+      "kind": "strip",
+      "src": "/frames/cijferkaarsen.png",
+      "background": null,
+      "ink": "#2a1424",
+      "art": {
+        "left": 0,
+        "top": 0,
+        "width": 600,
+        "height": 1800,
+        "source": {
+          "width": 600,
+          "height": 1800
+        },
+        "bleedTop": 0
+      },
+      "windows": [
+        {
+          "x": 18,
+          "y": 176,
+          "width": 564,
+          "height": 388
+        },
+        {
+          "x": 18,
+          "y": 582,
+          "width": 564,
+          "height": 388
+        },
+        {
+          "x": 18,
+          "y": 988,
+          "width": 564,
+          "height": 388
+        },
+        {
+          "x": 18,
+          "y": 1394,
+          "width": 564,
+          "height": 388
+        }
+      ],
+      "caption": null,
+      "band": "top"
     }
   ]
 }

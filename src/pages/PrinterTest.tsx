@@ -262,7 +262,7 @@ export function PrinterTest() {
   // the real receipt from the booth, with four made-up photos, through the same
   // code the booth button uses
   const [preview, setPreview] = useState<string | null>(null)
-  const [frameChoice, setFrameChoice] = useState('feest')
+  const [frameChoice, setFrameChoice] = useState('klassiek')
   const [ditherChoice, setDitherChoice] = useState<ReceiptLook['dither']>('floyd')
   const [useCamera, setUseCamera] = useState(true)
   const [layoutChoice, setLayoutChoice] = useState<ReceiptLayout>('lijst')
@@ -425,7 +425,7 @@ export function PrinterTest() {
           <input type="checkbox" checked={small} onChange={(event) => setSmall(event.target.checked)} /> klein plaatje
         </label>
         <select value={frameChoice} onChange={(event) => setFrameChoice(event.target.value)}>
-          {['feest', 'femke-26', 'tom-60', 'ballonnen', 'goud'].map((id) => (
+          {['klassiek', 'confetti', 'taart', 'cijferballonnen', 'vlaggenlijn', 'discobal', 'bubbels', 'ballonnen', 'feesthoedjes', 'cijferkaarsen'].map((id) => (
             <option key={id} value={id}>
               {id}
             </option>

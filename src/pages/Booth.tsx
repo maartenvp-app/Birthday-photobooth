@@ -42,7 +42,7 @@ export function Booth() {
   const [thumbnails, setThumbnails] = useState<(string | null)[]>(() => EVERY_SHOT.map(() => null))
   // a plain paper stands in for the second it takes the drawn frames to load
   const [frames, setFrames] = useState<Frame[]>(PAPER_FRAMES.slice(0, 1))
-  const [frameId, setFrameId] = useState('feest')
+  const [frameId, setFrameId] = useState('klassiek')
   // one look for everyone: the guest only picks the frame
   const filterId = 'feest'
   const exposure = 0.52

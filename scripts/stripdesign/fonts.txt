@@ -1,0 +1,4 @@
+fonts used by the strip designs, all from github.com/google/fonts (SIL OFL or Apache):
+Norican, Poppins, DM Serif Display, Fredoka, Pacifico, Bebas Neue, Shrikhand,
+Monoton, Josefin Sans, Playfair Display (italic), Caveat, Chewy, Abril Fatface,
+Quicksand. copy the ttf files into ~/.fonts and run fc-cache before generating.

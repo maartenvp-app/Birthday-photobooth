@@ -204,16 +204,12 @@ export async function renderReceiptStrip(
   // the strip without the see-through margin around it, so it is printed
   // across the full width of the paper, edge to edge
   const outer = opaqueBox(framed)
-  // and without the frame's sides and outer line: the photo windows run from
-  // 60 to 600 of the strip's 660 width, so cropping to them puts the photos
-  // across the whole printable width. the decorations above and the names
-  // below stay
-  const box = {
-    x: outer.x + outer.w * (60 / 660),
-    y: outer.y + outer.h * 0.012,
-    w: outer.w * (540 / 660),
-    h: outer.h * 0.976,
-  }
+  // and cut to the width of the photo windows, so the photos run across the
+  // whole printable width. the band with the decoration and names stays
+  const windows = options.frame.windows ?? []
+  const box = windows.length
+    ? { x: windows[0].x, y: outer.y, w: windows[0].width, h: outer.h }
+    : outer
   const width = RECEIPT_WIDTH
   const height = Math.round((box.h * width) / box.w)
 
