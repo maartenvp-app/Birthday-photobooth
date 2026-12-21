@@ -1,4 +1,4 @@
-import { inPage, navigate } from '../lib/navigate'
+import { inPage } from '../lib/navigate'
 import { CSSProperties, PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CameraStage } from '../booth/CameraStage'
 import { FrameTray } from '../booth/Trays'
