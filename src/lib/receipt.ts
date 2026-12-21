@@ -416,7 +416,7 @@ export async function renderReceiptStrip(
 // more punch for thermal paper, which only knows black dots and white: local
 // contrast (each pixel pushed away from the average around it, like clarity
 // in a photo app) and an s-curve, so faces stand out from a grey room
-function punch(grey: Float32Array, width: number, height: number, amount = 0.7, radius = 10): Float32Array {
+function punch(grey: Float32Array, width: number, height: number, amount = 0.6, radius = 10): Float32Array {
   const blurred = new Float32Array(grey.length)
   const row = new Float32Array(Math.max(width, height) + 1)
   const temp = new Float32Array(grey.length)
@@ -443,7 +443,9 @@ function punch(grey: Float32Array, width: number, height: number, amount = 0.7, 
     const local = grey[i] + amount * (grey[i] - blurred[i])
     const t = Math.min(1, Math.max(0, local / 255))
     const curved = t + 0.55 * (t * t * (3 - 2 * t) - t)
-    out[i] = 255 * curved
+    // the deepest shadows lifted a little: thermal dots spread on the paper,
+    // so a near-black area would otherwise print as a solid black patch
+    out[i] = 255 * (0.08 + 0.92 * curved)
   }
   return out
 }
@@ -1054,4 +1056,31 @@ export function textRows(text: string, height = 44): Uint8Array[] {
     rows.push(row)
   }
   return rows
+}
+
+// the receipt as it will look on paper, for the screen: each printed dot
+// spreads a little into the paper around it, so the white next to black dots
+// is shaded. without this the screen preview looks paler than the real print
+export function inkPreview(receipt: HTMLCanvasElement): string {
+  const { width, height } = receipt
+  const source = receipt.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, width, height)
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')!
+  const out = ctx.createImageData(width, height)
+  const black = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < width && y < height && source.data[(y * width + x) * 4] < 128 ? 1 : 0
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const i = (y * width + x) * 4
+      let value = 255
+      if (black(x, y)) value = 20
+      else value = 255 - 38 * (black(x - 1, y) + black(x + 1, y) + black(x, y - 1) + black(x, y + 1))
+      out.data[i] = out.data[i + 1] = out.data[i + 2] = value
+      out.data[i + 3] = 255
+    }
+  }
+  ctx.putImageData(out, 0, 0)
+  return canvas.toDataURL()
 }

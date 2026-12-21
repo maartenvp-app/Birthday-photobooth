@@ -12,7 +12,7 @@ import { CAPTURE_HEIGHT, CAPTURE_WIDTH, STRIP, bleedTop, drawCover } from '../li
 import { Handoff, HandoffError, handOff, newStripId, storeStrip } from '../lib/handoff'
 import { Bulbs } from '../booth/Confetti'
 import '../styles/party.css'
-import { canPrintReceipts, connectPrinter, printReceipt, renderReceiptStrip } from '../lib/receipt'
+import { inkPreview, canPrintReceipts, connectPrinter, printReceipt, renderReceiptStrip } from '../lib/receipt'
 import PrinterChip from '../booth/PrinterChip'
 import '../styles/booth.css'
 
@@ -310,7 +310,7 @@ export function Booth() {
       // as far as it has been sent, and beside it the colour strip with a qr
       // code for the guest's phone
       setPrinting({
-        preview: receipt.toDataURL(),
+        preview: inkPreview(receipt),
         colour: colour.toDataURL('image/jpeg', 0.85),
         qr: null,
         fraction: 0,
