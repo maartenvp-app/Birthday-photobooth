@@ -766,6 +766,20 @@ export async function receiptFromImage(url: string, look: ReceiptLook = DEFAULT_
   return finishReceipt(gray, width, height, look.dither)
 }
 
+// a receipt of one photo, for a test print on the settings page
+export function receiptFromPhoto(photo: HTMLCanvasElement, look: ReceiptLook = DEFAULT_LOOK): { canvas: HTMLCanvasElement; rows: Uint8Array[] } {
+  const width = RECEIPT_WIDTH
+  const height = Math.round((width * 3) / 4)
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(photo, 0, 0, width, height)
+  const gray = punch(levelled(ctx.getImageData(0, 0, width, height).data, width * height, look.gamma), width, height)
+  return finishReceipt(gray, width, height, look.dither)
+}
+
 function finishReceipt(gray: Float32Array, width: number, height: number, kind: ReceiptLook['dither']) {
   const bits = dither(gray, width, height, kind)
   const canvas = document.createElement('canvas')

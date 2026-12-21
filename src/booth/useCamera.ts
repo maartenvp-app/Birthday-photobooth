@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 export type Facing = 'user' | 'environment'
 
@@ -24,11 +24,16 @@ function describeError(error: unknown): string {
   return 'de camera wil niet starten. tik op opnieuw.'
 }
 
+// one camera stream for the whole app: going from the booth to the settings
+// page and back keeps it open, because bluefy asks for permission again for
+// every new stream
+const sharedStream: { current: MediaStream | null } = { current: null }
+
 export function useCamera(videoRef: React.RefObject<HTMLVideoElement>) {
   const [facing, setFacing] = useState<Facing>('user')
   const [state, setState] = useState<CameraState>({ status: 'idle', message: '' })
   const [hasMultipleCameras, setHasMultipleCameras] = useState(false)
-  const streamRef = useRef<MediaStream | null>(null)
+  const streamRef = sharedStream
 
   const stop = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop())
@@ -102,7 +107,13 @@ export function useCamera(videoRef: React.RefObject<HTMLVideoElement>) {
     video.play().catch(() => undefined)
   })
 
-  useEffect(() => stop, [stop])
+  // leaving the page only lets go of the video element; the stream stays open
+  useEffect(
+    () => () => {
+      if (videoRef.current) videoRef.current.srcObject = null
+    },
+    [videoRef],
+  )
 
   return { state, facing, start, stop, flip, hasMultipleCameras }
 }

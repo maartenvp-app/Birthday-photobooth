@@ -3,7 +3,8 @@ import { CodeGate, useCode } from './Gallery'
 import { inPage } from '../lib/navigate'
 import { stripImageUrl } from '../lib/handoff'
 import { DEFAULT_PRINT, getPrintSettings, PrintSettings, setPrintSettings } from '../lib/printSettings'
-import { canPrintReceipts, connectPrinter, inkPreview, printReceipt, receiptFromImage } from '../lib/receipt'
+import { canPrintReceipts, connectPrinter, inkPreview, printReceipt, receiptFromImage, receiptFromPhoto } from '../lib/receipt'
+import { useCamera } from '../booth/useCamera'
 import PrinterChip from '../booth/PrinterChip'
 import '../styles/gallery.css'
 
@@ -21,6 +22,45 @@ export function Settings() {
   const [preview, setPreview] = useState<string | null>(null)
   const [status, setStatus] = useState<string | null>(null)
   const rowsRef = useRef<Uint8Array[] | null>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const camera = useCamera(videoRef)
+  // a test photo taken here, used instead of the newest strip
+  const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null)
+  const [shooting, setShooting] = useState(false)
+
+  async function openCamera() {
+    setShooting(true)
+    await camera.start()
+  }
+
+  async function takePhoto() {
+    const video = videoRef.current
+    if (!video) return
+    // the picture may need a moment after the camera was attached again
+    for (let tries = 0; !video.videoWidth && tries < 30; tries += 1) {
+      await video.play().catch(() => undefined)
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+    if (!video.videoWidth) return
+    // 4:3 from the middle of the picture, the right way round like the booth
+    const canvas = document.createElement('canvas')
+    canvas.width = 1200
+    canvas.height = 900
+    const ctx = canvas.getContext('2d')!
+    const scale = Math.max(canvas.width / video.videoWidth, canvas.height / video.videoHeight)
+    const w = canvas.width / scale
+    const h = canvas.height / scale
+    ctx.drawImage(video, (video.videoWidth - w) / 2, (video.videoHeight - h) / 2, w, h, 0, 0, canvas.width, canvas.height)
+    setPhoto(canvas)
+    setShooting(false)
+  }
+
+  // the receipt for the preview and the test print: the photo taken here, or
+  // else the newest strip of the night
+  async function makeReceipt() {
+    if (photo) return receiptFromPhoto(photo)
+    return receiptFromImage(stripImageUrl(newest!.id))
+  }
 
   // the newest strip of the night is the test picture
   const newest = strips && strips.length ? [...strips].sort((a, b) => b.at - a.at)[0] : null
@@ -32,11 +72,11 @@ export function Settings() {
 
   // the preview is drawn again a moment after a change
   useEffect(() => {
-    if (!newest) return
+    if (!newest && !photo) return
     let alive = true
     const timer = window.setTimeout(async () => {
       try {
-        const { canvas, rows } = await receiptFromImage(stripImageUrl(newest.id))
+        const { canvas, rows } = await makeReceipt()
         if (!alive) return
         rowsRef.current = rows
         setPreview(inkPreview(canvas))
@@ -48,7 +88,7 @@ export function Settings() {
       alive = false
       window.clearTimeout(timer)
     }
-  }, [newest?.id, settings])
+  }, [newest?.id, settings, photo])
 
   async function testPrint() {
     if (!canPrintReceipts()) {
@@ -58,7 +98,7 @@ export function Settings() {
     setStatus('printer zoeken…')
     try {
       await connectPrinter()
-      const rows = rowsRef.current ?? (await receiptFromImage(stripImageUrl(newest!.id))).rows
+      const rows = rowsRef.current ?? (await makeReceipt()).rows
       await printReceipt(rows, (_step, fraction) => {
         if (fraction !== undefined) setStatus(`printen ${Math.round(fraction * 100)}%`)
       })
@@ -143,7 +183,7 @@ export function Settings() {
           </section>
 
           <div className="settings-buttons">
-            <button className="button" disabled={!newest} onClick={() => void testPrint()}>
+            <button className="button" disabled={!newest && !photo} onClick={() => void testPrint()}>
               Proefbonnetje printen
             </button>
             <button className="button quiet" onClick={() => change(DEFAULT_PRINT)}>
@@ -157,10 +197,40 @@ export function Settings() {
         </div>
 
         <div className="settings-preview">
-          {newest ? (
-            preview ? <img src={preview} alt="voorbeeld van het bonnetje" /> : <p className="settings-hint">voorbeeld maken…</p>
+          {shooting ? (
+            <div className="settings-camera">
+              <video ref={videoRef} playsInline muted autoPlay />
+              {camera.state.status === 'error' && <p className="settings-hint">{camera.state.message}</p>}
+              <div className="settings-buttons">
+                <button className="button" disabled={camera.state.status !== 'live'} onClick={() => void takePhoto()}>
+                  Foto maken
+                </button>
+                <button className="button quiet" onClick={() => setShooting(false)}>
+                  Annuleren
+                </button>
+              </div>
+            </div>
           ) : (
-            <p className="settings-hint">Maak eerst een strip in de photobooth; die wordt hier het voorbeeld.</p>
+            <>
+              <div className="settings-buttons settings-source">
+                <button className="button quiet" onClick={() => void openCamera()}>
+                  {photo ? 'Nieuwe testfoto' : 'Testfoto maken'}
+                </button>
+                {photo && newest && (
+                  <button className="button quiet" onClick={() => setPhoto(null)}>
+                    Laatste strip gebruiken
+                  </button>
+                )}
+              </div>
+              <p className="settings-hint">
+                {photo ? 'voorbeeld met je testfoto' : newest ? 'voorbeeld met de laatste strip' : ''}
+              </p>
+              {newest || photo ? (
+                preview ? <img src={preview} alt="voorbeeld van het bonnetje" /> : <p className="settings-hint">voorbeeld maken…</p>
+              ) : (
+                <p className="settings-hint">Maak een testfoto of eerst een strip in de photobooth.</p>
+              )}
+            </>
           )}
         </div>
       </div>
