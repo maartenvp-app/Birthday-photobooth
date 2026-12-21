@@ -1,3 +1,4 @@
+import { inPage } from '../lib/navigate'
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { zip } from 'fflate'
 import { PARTY_DATE, PARTY_NAME } from '../lib/config'
@@ -118,7 +119,7 @@ function CodeGate({ onCode, error }: { onCode: (code: string) => void; error: st
         </button>
       </form>
       {error && <p className="gallery-error">{error}</p>}
-      <a className="gallery-back" href="/">
+      <a className="gallery-back" {...inPage('/')}>
         ← terug naar de photobooth
       </a>
     </div>
@@ -211,10 +212,10 @@ export function Gallery() {
           </p>
         </div>
         <div className="gallery-actions">
-          <a className="button quiet" href="/">
+          <a className="button quiet" {...inPage('/')}>
             ← Photobooth
           </a>
-          <a className="button quiet" href="/dia">
+          <a className="button quiet" {...inPage('/dia')}>
             Diavoorstelling
           </a>
           <button className="button" disabled={!!zipping || strips.length === 0} onClick={downloadAll}>

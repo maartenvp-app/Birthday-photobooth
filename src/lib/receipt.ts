@@ -1,5 +1,5 @@
 import { PARTY_DATE } from './config'
-import { StripOptions, renderStrip } from './render'
+import { StripOptions, ensureFonts, renderStrip } from './render'
 import { STRIP } from './strip'
 
 // the receipt version of a strip, for the little bluetooth thermal printer
@@ -193,7 +193,12 @@ function opaqueBox(canvas: HTMLCanvasElement) {
 // with empty windows and once with the photos, so every dot is known to be
 // either frame or photo. the frame is lightened, so a dark frame does not
 // turn into a slab of black on the paper, and the photos get their own levels
-export async function renderReceiptStrip(options: StripOptions, look: ReceiptLook = DEFAULT_LOOK): Promise<{ canvas: HTMLCanvasElement; rows: Uint8Array[] }> {
+export async function renderReceiptStrip(
+  options: StripOptions,
+  look: ReceiptLook = DEFAULT_LOOK,
+  layout: ReceiptLayout = 'lijst',
+): Promise<{ canvas: HTMLCanvasElement; rows: Uint8Array[] }> {
+  if (layout !== 'lijst') return renderLayout(options, look, layout)
   const empty = options.shots.map(() => null)
   const [framed, frameOnly] = await Promise.all([renderStrip(options), renderStrip({ ...options, shots: empty })])
   // the strip without the see-through margin around it, so it is printed
@@ -418,6 +423,256 @@ async function bigPhotos(options: StripOptions, width: number, height: number, g
   return result
 }
 
+// ---------------------------------------------------------------- layouts
+
+// other ways to lay out the receipt, drawn for the receipt itself rather than
+// taken from the strip:
+// kassabon - a till receipt: the names, the photos, then a bill ("4x foto's ...
+//            gratis", "totaal 86 jaar")
+// film     - a strip of film: black edges with sprocket holes, frame numbers
+// groot    - one big photo with the other three small underneath
+export type ReceiptLayout = 'lijst' | 'kassabon' | 'film' | 'groot'
+export const RECEIPT_LAYOUTS: { id: ReceiptLayout; name: string }[] = [
+  { id: 'lijst', name: 'lijst' },
+  { id: 'kassabon', name: 'kassabon' },
+  { id: 'film', name: 'filmrol' },
+  { id: 'groot', name: '1 groot + 3 klein' },
+]
+
+type PhotoSlot = { index: number; x: number; y: number; w: number; h: number }
+const SCRIPT = '"Norican", "Caveat", cursive'
+const MONO = '"Courier New", ui-monospace, monospace'
+
+async function renderLayout(options: StripOptions, look: ReceiptLook, layout: ReceiptLayout) {
+  await ensureFonts()
+  const W = RECEIPT_WIDTH
+  // drawn twice: once to measure the height, once for real
+  const measure = document.createElement('canvas').getContext('2d')!
+  const height = drawLayout(measure, layout, options, W, false)
+  const page = document.createElement('canvas')
+  page.width = W
+  page.height = height
+  const ctx = page.getContext('2d', { willReadFrequently: true })!
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, W, height)
+  const slots: PhotoSlot[] = []
+  drawLayout(ctx, layout, options, W, true, slots)
+
+  // drawn parts are made pure black and white so lines and letters stay crisp
+  const data = ctx.getImageData(0, 0, W, height).data
+  const gray = new Float32Array(W * height)
+  for (let i = 0; i < gray.length; i += 1) gray[i] = data[i * 4] < 150 ? 0 : 255
+  for (const slot of slots) {
+    const photo = await layoutPhoto(options, slot.index, slot.w, slot.h, look.gamma)
+    if (!photo) continue
+    for (let y = 0; y < slot.h; y += 1) gray.set(photo.subarray(y * slot.w, (y + 1) * slot.w), (slot.y + y) * W + slot.x)
+  }
+  return finishReceipt(gray, W, height, look.dither)
+}
+
+function drawLayout(
+  ctx: CanvasRenderingContext2D,
+  layout: ReceiptLayout,
+  options: StripOptions,
+  W: number,
+  draw: boolean,
+  slots: PhotoSlot[] = [],
+): number {
+  const caption = options.caption || 'Femke 26 & Tom 60'
+  const date = options.subcaption || PARTY_DATE
+  const now = new Date()
+  const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+  let y = 0
+  const text = (value: string, font: string, at: number, align: CanvasTextAlign = 'center', x = W / 2, colour = '#000') => {
+    if (!draw) return
+    ctx.font = font
+    ctx.fillStyle = colour
+    ctx.textAlign = align
+    ctx.textBaseline = 'alphabetic'
+    ctx.fillText(value, x, at, W - 8)
+  }
+  const rule = (at: number, dashed = false, thickness = 2) => {
+    if (!draw) return
+    ctx.fillStyle = '#000'
+    if (!dashed) ctx.fillRect(0, at, W, thickness)
+    else for (let x = 0; x < W; x += 12) ctx.fillRect(x, at, 7, thickness)
+  }
+  const photo = (index: number, x: number, at: number, w: number, h: number) => {
+    if (options.shots[index]) slots.push({ index, x, y: at, w, h })
+    else if (draw) {
+      ctx.fillStyle = '#000'
+      ctx.fillRect(x, at, w, h)
+    }
+  }
+  const count = options.shots.length || 4
+
+  if (layout === 'kassabon') {
+    y = 16
+    text('★  PHOTOBOOTH  ★', `700 18px ${MONO}`, (y += 18))
+    text(caption, `400 46px ${SCRIPT}`, (y += 50))
+    text(date, `400 24px ${SCRIPT}`, (y += 30))
+    y += 12
+    rule(y, true)
+    y += 12
+    const ph = Math.round((W * 3) / 4)
+    for (let index = 0; index < count; index += 1) {
+      photo(index, 0, y, W, ph)
+      y += ph + 8
+    }
+    y += 4
+    rule(y, true)
+    y += 10
+    const line = (left: string, right: string, bold = false) => {
+      const font = `${bold ? 700 : 400} ${bold ? 26 : 20}px ${MONO}`
+      y += bold ? 32 : 26
+      if (!draw) return
+      ctx.font = font
+      const lw = ctx.measureText(left).width
+      const rw = ctx.measureText(right).width
+      text(left, font, y, 'left', 6)
+      text(right, font, y, 'right', W - 6)
+      const dot = ctx.measureText('.').width
+      let dots = ''
+      while (lw + rw + 16 + dot * (dots.length + 1) < W - 12) dots += '.'
+      if (!bold) text(dots, font, y, 'left', 6 + lw + 6)
+    }
+    line(`${count}x foto's`, 'gratis')
+    line('1x feest', 'onbetaalbaar')
+    line('2x jarig', 'hoera!')
+    line('1x taart', 'op')
+    y += 10
+    rule(y, false, 3)
+    y += 4
+    line('TOTAAL', '86 JAAR', true)
+    y += 12
+    rule(y, true)
+    y += 8
+    text(`bon ${time}  ·  BTW 0%  ·  wisselgeld: een knuffel`, `400 14px ${MONO}`, (y += 20))
+    text('bedankt & proost!', `400 36px ${SCRIPT}`, (y += 46))
+    return y + 14
+  }
+
+  if (layout === 'film') {
+    const edge = 30
+    const inner = W - edge * 2
+    const ph = Math.round((inner * 3) / 4)
+    const gap = 14
+    const top = 56
+    const height = top + count * (ph + gap) - gap + 78
+    if (draw) {
+      ctx.fillStyle = '#000'
+      ctx.fillRect(0, 0, W, height)
+      // sprocket holes down both edges
+      ctx.fillStyle = '#fff'
+      for (let at = 10; at < height - 14; at += 26) {
+        for (const x of [9, W - edge + 9]) {
+          ctx.beginPath()
+          ctx.roundRect(x, at, 12, 15, 3)
+          ctx.fill()
+        }
+      }
+    }
+    text(caption.toUpperCase(), `700 20px ${MONO}`, 36, 'center', W / 2, '#fff')
+    y = top
+    for (let index = 0; index < count; index += 1) {
+      photo(index, edge, y, inner, ph)
+      text(`${index + 1}A`, `700 11px ${MONO}`, y + ph + 11, 'right', W - edge - 2, '#fff')
+      y += ph + gap
+    }
+    text(date, `400 30px ${SCRIPT}`, height - 30, 'center', W / 2, '#fff')
+    text('KODAK? NEE, FEEST 400', `700 10px ${MONO}`, height - 10, 'center', W / 2, '#fff')
+    return height
+  }
+
+  // groot: one big photo, three small ones beneath
+  y = 10
+  text(caption, `400 46px ${SCRIPT}`, (y += 46))
+  y += 12
+  const big = W
+  photo(count - 1, 0, y, big, big)
+  y += big + 6
+  const small = Math.floor((W - 12) / 3)
+  for (let index = 0; index < Math.min(3, count - 1); index += 1) photo(index, index * (small + 6), y, small, small)
+  y += small + 10
+  rule(y, true)
+  text(date, `400 26px ${SCRIPT}`, (y += 38))
+  return y + 14
+}
+
+// one photo with the booth's look, cut to w x h, as greys with its own levels
+async function layoutPhoto(options: StripOptions, index: number, w: number, h: number, gamma: number): Promise<Float32Array | null> {
+  const shot = options.shots[index]
+  if (!shot) return null
+  const ww = 600
+  const wh = Math.round((ww * h) / w)
+  const window = { x: (STRIP.width - ww) / 2, y: 0, width: ww, height: wh }
+  const plain = await renderStrip({
+    ...options,
+    shots: [shot],
+    stickers: [],
+    caption: '',
+    subcaption: '',
+    frame: { id: 'receipt', name: 'receipt', kind: 'paper', background: '#ffffff', ink: '#000000', windows: [window], caption: null },
+  })
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(plain, window.x, window.y, ww, wh, 0, 0, w, h)
+  return levelled(ctx.getImageData(0, 0, w, h).data, w * h, gamma)
+}
+
+function levelled(data: Uint8ClampedArray, count: number, gamma: number): Float32Array {
+  const grey = new Float32Array(count)
+  const histogram = new Array(256).fill(0)
+  for (let i = 0; i < count; i += 1) {
+    grey[i] = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2]
+    histogram[Math.round(grey[i])] += 1
+  }
+  const percentile = (p: number) => {
+    let seen = 0
+    for (let v = 0; v < 256; v += 1) {
+      seen += histogram[v]
+      if (seen >= count * p) return v
+    }
+    return 255
+  }
+  const low = percentile(0.02)
+  const high = Math.max(low + 1, percentile(0.98))
+  for (let i = 0; i < count; i += 1) {
+    const stretched = Math.min(1, Math.max(0, (grey[i] - low) / (high - low)))
+    grey[i] = 255 * Math.pow(stretched, gamma)
+  }
+  return grey
+}
+
+function finishReceipt(gray: Float32Array, width: number, height: number, kind: ReceiptLook['dither']) {
+  const bits = dither(gray, width, height, kind)
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')!
+  const image = ctx.createImageData(width, height)
+  const rows: Uint8Array[] = []
+  for (let y = 0; y < height; y += 1) {
+    const row = new Uint8Array(width / 8)
+    for (let x = 0; x < width; x += 1) {
+      const i = y * width + x
+      const black = bits[i] === 1
+      if (black) row[x >> 3] |= 0x80 >> (x & 7)
+      const v = black ? 0 : 255
+      image.data[i * 4] = v
+      image.data[i * 4 + 1] = v
+      image.data[i * 4 + 2] = v
+      image.data[i * 4 + 3] = 255
+    }
+    rows.push(row)
+  }
+  ctx.putImageData(image, 0, 0)
+  return { canvas, rows }
+}
+
 // ---------------------------------------------------------------- printing
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -463,35 +718,83 @@ async function waitForRoom() {
 
 // call this first thing after a tap: the browser only shows its list of
 // bluetooth devices straight after the tap, not seconds later
+// whether the printer is paired and connected, for the printer button
+type PrinterState = 'none' | 'connecting' | 'ready' | 'lost'
+let printerState: PrinterState = 'none'
+const listeners = new Set<(state: PrinterState) => void>()
+function setPrinterState(state: PrinterState) {
+  printerState = state
+  listeners.forEach((listen) => listen(state))
+}
+export function getPrinterState(): PrinterState {
+  return printerState
+}
+export function onPrinterState(listen: (state: PrinterState) => void): () => void {
+  listeners.add(listen)
+  return () => listeners.delete(listen)
+}
+
+function remember(chosen: Bt) {
+  device = chosen
+  device.addEventListener('gattserverdisconnected', () => {
+    writer = null
+    setPrinterState('lost')
+    // a printer that dozed off or was out of reach for a moment: try to get
+    // it back without anyone having to choose it again
+    window.setTimeout(() => {
+      if (printerState === 'lost') void connectPrinter().catch(() => setPrinterState('lost'))
+    }, 1500)
+  })
+}
+
+// the printer is chosen once. after that it is kept for as long as the page is
+// open (the booth no longer reloads the page when going to the gallery), and
+// it is reconnected by itself. browsers that remember allowed devices between
+// visits (chrome with persistent bluetooth permissions) find it without asking
 export async function connectPrinter(): Promise<void> {
   const nav = navigator as Bt
-  if (!nav.bluetooth) throw new Error('deze browser kan geen bluetooth (gebruik Chrome, Edge of Bluefy)')
+  if (!nav.bluetooth) throw new Error('deze browser kan geen bluetooth (gebruik Chrome op Android of laptop, of de Bluefy-app op iPad)')
+  if (!device && typeof nav.bluetooth.getDevices === 'function') {
+    try {
+      const known: Bt[] = await nav.bluetooth.getDevices()
+      const printer = known.find((item) => (item.name ?? '').startsWith('CRAFTS'))
+      if (printer) remember(printer)
+    } catch {
+      // not available here: ask instead
+    }
+  }
   if (!device) {
-    device = await nav.bluetooth.requestDevice({
-      filters: [{ namePrefix: 'CRAFTS' }, { services: [SERVICE] }],
-      optionalServices: [SERVICE],
-    })
-    device.addEventListener('gattserverdisconnected', () => {
-      writer = null
-    })
+    remember(
+      await nav.bluetooth.requestDevice({
+        filters: [{ namePrefix: 'CRAFTS' }, { services: [SERVICE] }],
+        optionalServices: [SERVICE],
+      }),
+    )
   }
   if (!writer || !device.gatt.connected) {
-    const server = await device.gatt.connect()
-    const service = await server.getPrimaryService(SERVICE)
-    writer = await service.getCharacteristic(WRITE)
-    credits = 0
-    creditMode = false
-    for (const uuid of [NOTIFY, '0000ff03-0000-1000-8000-00805f9b34fb']) {
-      try {
-        const notify = await service.getCharacteristic(uuid)
-        notify.addEventListener('characteristicvaluechanged', onNotify)
-        await notify.startNotifications()
-      } catch {
-        // the acknowledgements are only nice to have
+    setPrinterState('connecting')
+    try {
+      const server = await device.gatt.connect()
+      const service = await server.getPrimaryService(SERVICE)
+      writer = await service.getCharacteristic(WRITE)
+      credits = 0
+      creditMode = false
+      for (const uuid of [NOTIFY, '0000ff03-0000-1000-8000-00805f9b34fb']) {
+        try {
+          const notify = await service.getCharacteristic(uuid)
+          notify.addEventListener('characteristicvaluechanged', onNotify)
+          await notify.startNotifications()
+        } catch {
+          // the acknowledgements are only nice to have
+        }
       }
+      await sleep(300)
+    } catch (error) {
+      setPrinterState('lost')
+      throw error
     }
-    await sleep(300)
   }
+  setPrinterState('ready')
 }
 
 export function forgetPrinter() {

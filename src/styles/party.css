@@ -1,0 +1,811 @@
+/* the party look for the booth on an ipad: dark plum like a room with the
+   lights down, gold and raspberry for what you can tap, big touch targets */
+
+.booth.party {
+  --party-bg: #1d0b18;
+  --party-ink: #fff4f8;
+  --party-muted: rgba(255, 244, 248, 0.68);
+  --party-gold: #f4d27a;
+  --party-pink: #ff4f8b;
+  --party-glass: rgba(255, 255, 255, 0.08);
+  --party-line: rgba(255, 255, 255, 0.16);
+  position: relative;
+  min-height: 100dvh;
+  overflow: hidden;
+  color: var(--party-ink);
+  background:
+    radial-gradient(1100px 700px at 15% 10%, rgba(255, 79, 139, 0.22), transparent 60%),
+    radial-gradient(900px 600px at 90% 90%, rgba(244, 210, 122, 0.16), transparent 60%),
+    var(--party-bg);
+}
+
+.booth.party .button {
+  min-height: 64px;
+  padding: 0 28px;
+  font-size: 20px;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 0;
+  color: #2a1424;
+  background: linear-gradient(180deg, #ffe39a, var(--party-gold));
+  box-shadow: 0 6px 0 #b88f2c, 0 12px 24px rgba(0, 0, 0, 0.35);
+  transition: transform 90ms ease, box-shadow 90ms ease;
+}
+
+.booth.party .button:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #b88f2c, 0 6px 12px rgba(0, 0, 0, 0.35);
+}
+
+.booth.party .button.quiet {
+  color: var(--party-ink);
+  background: var(--party-glass);
+  box-shadow: inset 0 0 0 2px var(--party-line);
+}
+
+.booth.party .button.quiet:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 2px var(--party-line);
+}
+
+.booth.party .button.small {
+  min-height: 52px;
+  font-size: 18px;
+  padding: 0 14px;
+}
+
+.booth.party .button:disabled {
+  opacity: 0.45;
+}
+
+.booth.party .note {
+  color: var(--party-gold);
+  font-size: 16px;
+}
+
+/* ------------------------------------------------------------ start screen */
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.confetti span {
+  position: absolute;
+  top: -20px;
+  opacity: 0.85;
+  animation-name: confetti-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes confetti-fall {
+  from {
+    transform: translate(0, -5vh) rotate(0deg);
+  }
+  to {
+    transform: translate(var(--drift), 110vh) rotate(540deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti span {
+    animation: none;
+    top: auto;
+  }
+}
+
+.corner-links {
+  position: absolute;
+  top: 20px;
+  right: 22px;
+  z-index: 3;
+  display: flex;
+  gap: 10px;
+}
+
+.corner-links.in-bar {
+  top: 50%;
+  translate: 0 -50%;
+  right: clamp(30px, 6vw, 76px);
+}
+
+.corner-link {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 12px 20px;
+  border-radius: 999px;
+  color: var(--party-ink);
+  background: var(--party-glass);
+  box-shadow: inset 0 0 0 2px var(--party-line);
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.booth.intro.party {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+/* the booth seen from outside: a lit sign, a red curtain, a slot at the side
+   with a strip hanging out of it */
+.cabinet {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: min(92vw, 760px, calc((100dvh - 60px) * 1.02));
+}
+
+.marquee {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 16px 20px 18px;
+  border-radius: 22px 22px 6px 6px;
+  background: linear-gradient(180deg, #3b1530, #26091e);
+  box-shadow: inset 0 0 0 3px #f4d27a, 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.marquee-word {
+  position: relative;
+  font-size: clamp(30px, 5vw, 52px);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: #fff6d6;
+  text-shadow: 0 0 10px #f4d27a, 0 0 28px rgba(244, 210, 122, 0.8);
+}
+
+.bulbs {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 6px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.bulb {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #fff1b8;
+  box-shadow: 0 0 8px 2px rgba(255, 220, 120, 0.9);
+  animation: bulb 1.2s steps(1) infinite;
+}
+
+.marquee:not(.thin)::after {
+  content: '';
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 6px;
+  height: 11px;
+  background: radial-gradient(circle, #fff1b8 0 4px, transparent 5px) 0 0 / 30px 11px repeat-x;
+  filter: drop-shadow(0 0 4px rgba(255, 220, 120, 0.9));
+}
+
+@keyframes bulb {
+  0%,
+  66% {
+    opacity: 1;
+  }
+  67%,
+  100% {
+    opacity: 0.25;
+  }
+}
+
+.cabinet-body {
+  display: flex;
+  gap: 0;
+  padding: 18px;
+  background: linear-gradient(90deg, #d8d2d6, #f4f0f2 30%, #e2dce0);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+.curtain-window {
+  position: relative;
+  flex: 1;
+  height: min(calc(100dvh - 210px), 560px);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  background: #12040d;
+  box-shadow: inset 0 0 0 6px #2a1424;
+}
+
+.curtain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 51%;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.35), transparent 18%, transparent 80%, rgba(0, 0, 0, 0.4)),
+    repeating-linear-gradient(90deg, #6d0c1b 0 10px, #b51a30 22px, #d4283f 26px, #8e1124 40px, #6d0c1b 48px);
+  transition: transform 700ms cubic-bezier(0.6, 0, 0.3, 1);
+}
+
+.curtain.left {
+  left: 0;
+  transform-origin: left;
+}
+
+.curtain.right {
+  right: 0;
+  transform-origin: right;
+}
+
+.opening .curtain.left {
+  transform: translateX(-92%) scaleX(0.4);
+}
+
+.opening .curtain.right {
+  transform: translateX(92%) scaleX(0.4);
+}
+
+.opening .booth-sign,
+.opening .curtain-window .start-button {
+  opacity: 0;
+  transition: opacity 200ms;
+}
+
+.curtain-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 14px;
+  background: linear-gradient(180deg, #f8e3a0, #b88f2c);
+}
+
+.booth-sign {
+  position: absolute;
+  left: 50%;
+  top: 12%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(90%, 480px);
+  padding: 18px 20px 16px;
+  transform: translateX(-50%) rotate(-2deg);
+  border-radius: 14px;
+  background: #fff7ea;
+  color: #2a1424;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+}
+
+.booth-sign::before,
+.booth-sign::after {
+  content: '';
+  position: absolute;
+  top: -60px;
+  width: 2px;
+  height: 60px;
+  background: #f4d27a;
+}
+
+.booth-sign::before {
+  left: 24%;
+}
+
+.booth-sign::after {
+  right: 24%;
+}
+
+.booth-sign-title {
+  font-family: var(--script);
+  font-size: clamp(34px, 4.6vw, 54px);
+  line-height: 1.05;
+  text-wrap: balance;
+  text-align: center;
+}
+
+.booth-sign-date {
+  margin-top: 4px;
+  font-size: clamp(14px, 1.8vw, 18px);
+  color: #6e5a66;
+}
+
+.curtain-window .start-button {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+
+.cabinet-side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: clamp(110px, 17%, 150px);
+  max-height: min(calc(100dvh - 210px), 560px);
+  padding-top: 18px;
+  overflow: hidden;
+}
+
+.side-label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #6e5a66;
+}
+
+.side-slot {
+  width: 82%;
+  height: 12px;
+  margin-top: 10px;
+  border-radius: 6px;
+  background: #1a0a14;
+  box-shadow: inset 0 3px 4px rgba(0, 0, 0, 0.7);
+}
+
+.side-strip {
+  width: 64%;
+  margin-top: -4px;
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.35));
+  animation: strip-sway 4s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+@keyframes strip-sway {
+  0%,
+  100% {
+    rotate: -1.5deg;
+  }
+  50% {
+    rotate: 1.5deg;
+  }
+}
+
+.cabinet-foot {
+  height: 18px;
+  margin: 0 30px;
+  border-radius: 0 0 10px 10px;
+  background: #2a1424;
+}
+
+@media (orientation: portrait) {
+  .cabinet-side {
+    max-height: min(calc(100dvh - 260px), 760px);
+  }
+  .cabinet {
+    width: min(94vw, 720px);
+  }
+  .curtain-window {
+    height: min(calc(100dvh - 260px), 760px);
+  }
+}
+
+/* ------------------------------------------------------------ top bar */
+
+.party-bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  padding: 12px 20px;
+}
+
+.party-step {
+  font-family: var(--script);
+  font-size: clamp(30px, 4vw, 44px);
+  line-height: 1;
+}
+
+.party-back {
+  position: absolute;
+  left: 18px;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 50%;
+  font-size: 24px;
+  color: var(--party-ink);
+  background: var(--party-glass);
+  box-shadow: inset 0 0 0 2px var(--party-line);
+}
+
+/* ------------------------------------------------------------ taking photos */
+
+.booth.shoot.party {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 24px;
+}
+
+.booth.shoot.party .stage {
+  width: min(80vw, calc((100dvh - 330px) * 4 / 3));
+  border-radius: 24px;
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.08), 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.booth.party .stage-chips .chip-static:not(.tappable),
+.booth.party .stage-chips .tappable:last-child {
+  display: none;
+}
+
+.booth.party .countdown {
+  font-family: var(--script);
+  font-size: min(34vh, 300px);
+  color: #fff;
+  text-shadow: 0 6px 40px rgba(255, 79, 139, 0.8), 0 0 4px rgba(0, 0, 0, 0.4);
+}
+
+.booth.shoot.party .shot-rail {
+  gap: 12px;
+}
+
+.booth.shoot.party .shot-slot {
+  width: 96px;
+  height: 72px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--party-glass);
+  box-shadow: inset 0 0 0 2px var(--party-line);
+  color: var(--party-muted);
+  font-size: 22px;
+  overflow: hidden;
+}
+
+.booth.shoot.party .shot-slot.filled {
+  box-shadow: 0 0 0 3px var(--party-gold);
+}
+
+.booth.shoot.party .actions .button {
+  min-width: 260px;
+  min-height: 76px;
+  font-size: 26px;
+}
+
+/* ------------------------------------------------------------ the strip comes out */
+
+.booth.develop.party .develop-note {
+  color: var(--party-muted);
+  font-size: 20px;
+}
+
+/* ------------------------------------------------------------ choosing a frame */
+
+.booth.edit.party .panel {
+  background: var(--party-glass);
+  border: 2px solid var(--party-line);
+  border-radius: 24px;
+  color: var(--party-ink);
+  backdrop-filter: blur(6px);
+}
+
+.booth.edit.party .group-name {
+  color: var(--party-gold);
+  font-size: 15px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.booth.edit.party .tray.frames button {
+  color: var(--party-muted);
+  font-size: 15px;
+}
+
+.booth.edit.party .tray.frames button[aria-pressed='true'],
+.booth.edit.party .tray.frames button.active {
+  color: var(--party-gold);
+}
+
+.booth.edit.party .actions.stacked {
+  gap: 12px;
+}
+
+.booth.edit.party .retake-label {
+  margin: 8px 0 -4px;
+  font-size: 14px;
+  color: var(--party-muted);
+  text-align: center;
+}
+
+.booth.edit.party .button.next-guest {
+  margin-top: 6px;
+  color: #fff;
+  background: linear-gradient(180deg, #ff77a5, var(--party-pink));
+  box-shadow: 0 6px 0 #a8164e, 0 12px 24px rgba(0, 0, 0, 0.35);
+}
+
+.booth.edit.party .split-handle {
+  opacity: 0.3;
+}
+
+/* the big gold button */
+.start-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 88px;
+  padding: 0 38px 0 28px;
+  border: 0;
+  border-radius: 999px;
+  font-size: clamp(22px, 2.8vw, 30px);
+  font-weight: 700;
+  color: #2a1424;
+  background: linear-gradient(180deg, #ffe39a, #f4d27a);
+  box-shadow: 0 8px 0 #b88f2c, 0 18px 40px rgba(0, 0, 0, 0.45);
+  animation: start-pulse 2.2s ease-in-out infinite;
+}
+
+.curtain-window:active .start-button {
+  translate: -50% 6px;
+  box-shadow: 0 2px 0 #b88f2c, 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+.start-icon {
+  font-size: 1.3em;
+}
+
+@keyframes start-pulse {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.05;
+  }
+}
+
+/* ------------------------------------------------------------ inside the booth */
+
+.booth.shoot.party > * {
+  width: auto;
+  max-width: none;
+}
+
+.booth.shoot.party > .party-bar,
+.booth.shoot.party > .booth.party .marquee.thin {
+  width: 100%;
+}
+
+
+.booth.party .drape {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: clamp(26px, 5vw, 64px);
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.35), transparent),
+    repeating-linear-gradient(90deg, #6d0c1b 0 8px, #b51a30 16px, #d4283f 19px, #8e1124 28px, #6d0c1b 34px);
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.6);
+}
+
+.booth.party .drape.left {
+  left: 0;
+}
+
+.booth.party .drape.right {
+  right: 0;
+  transform: scaleX(-1);
+}
+
+.booth.party .marquee.thin {
+  width: 100%;
+  height: 22px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.booth.party .marquee.thin .bulbs {
+  top: 6px;
+  left: 70px;
+  right: 70px;
+}
+
+.count-lamps {
+  display: flex;
+  gap: 22px;
+}
+
+.count-lamp {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #3a1a2c;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.12);
+  transition: background 120ms, box-shadow 120ms;
+}
+
+.count-lamp.lit {
+  background: #ff4f8b;
+  box-shadow: 0 0 16px 4px rgba(255, 79, 139, 0.75), inset 0 0 0 3px #ffb3cd;
+}
+
+.booth.edit.party .edit-layout {
+  position: relative;
+  z-index: 2;
+  padding: 0 clamp(26px, 5vw, 64px);
+}
+
+.side-strip .strip-surface {
+  width: 100%;
+}
+
+.printer-chip.ready {
+  color: #b6f09c;
+  box-shadow: inset 0 0 0 2px rgba(182, 240, 156, 0.5);
+}
+
+.printer-chip.lost {
+  color: #ffb3cd;
+}
+
+.booth.edit.party .button.print-button {
+  min-height: 72px;
+  font-size: 22px;
+}
+
+/* ------------------------------------------------------------ printing */
+
+.booth.party .printing {
+  z-index: 70;
+  justify-content: center;
+  gap: 20px;
+  padding: 44px 24px 24px;
+  background: rgba(20, 6, 15, 0.96);
+}
+
+.printing-columns {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(24px, 6vw, 80px);
+  width: 100%;
+}
+
+.printing-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.booth.party .printing-machine {
+  width: min(34vw, 250px, 30vh);
+}
+
+/* a small white receipt printer: the paper comes out of the slot on top */
+.booth.party .printing-slot {
+  position: relative;
+  width: 124%;
+  height: 46px;
+  border-radius: 16px 16px 10px 10px;
+  background: linear-gradient(180deg, #ffffff, #e6e1e4 70%, #cfc8cd);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), inset 0 -6px 0 #b9b1b7;
+}
+
+.booth.party .printing-slot::after {
+  left: 8%;
+  right: 8%;
+  bottom: 7px;
+  height: 6px;
+  background: #22161d;
+}
+
+.printing-led {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #6cff8e;
+  box-shadow: 0 0 8px #6cff8e;
+  animation: bulb 0.8s steps(1) infinite;
+}
+
+.booth.party .printing-paper {
+  max-height: calc(100dvh - 250px);
+  overflow: hidden;
+  margin-top: -6px;
+  padding: 0 4px;
+}
+
+/* thermal paper: warm white, with the receipt's black dots on it and a torn
+   bottom edge */
+.booth.party .printing-paper img {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 8px 7px 14px;
+  background: #fbf8f2;
+  mix-blend-mode: normal;
+  image-rendering: pixelated;
+  clip-path: polygon(0 0, 100% 0, 100% 99%, 95% 100%, 90% 99%, 85% 100%, 80% 99%, 75% 100%, 70% 99%, 65% 100%, 60% 99%, 55% 100%, 50% 99%, 45% 100%, 40% 99%, 35% 100%, 30% 99%, 25% 100%, 20% 99%, 15% 100%, 10% 99%, 5% 100%, 0 99%);
+  filter: contrast(0.92) sepia(0.08);
+  box-shadow: none;
+  transition: transform 1.1s linear;
+}
+
+.printing-side.colour {
+  padding-top: 4px;
+}
+
+.printing-caption {
+  margin: 0;
+  font-family: var(--script);
+  font-size: clamp(26px, 3.2vw, 36px);
+  color: var(--party-gold);
+}
+
+.printing-colour {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.printing-colour > img {
+  width: min(20vw, 170px, 18vh);
+  border-radius: 6px;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
+  animation: lights-up 400ms ease both;
+}
+
+.printing-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(20vw, 170px);
+  padding: 12px;
+  border-radius: 16px;
+  background: #fff;
+  color: #2a1424;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.printing-qr img {
+  width: 100%;
+  image-rendering: pixelated;
+}
+
+.printing-qr > span:first-child {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: 100%;
+  color: #6e5a66;
+}
+
+.printing-actions {
+  display: flex;
+  gap: 14px;
+}
+
+@media (orientation: portrait) {
+  .printing-columns {
+    flex-direction: column;
+    align-items: center;
+  }
+  .booth.party .printing-paper {
+    max-height: calc(55dvh - 120px);
+  }
+}

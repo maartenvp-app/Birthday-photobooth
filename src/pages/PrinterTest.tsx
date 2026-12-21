@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { DEFAULT_DENSITY, ReceiptLook, connectPrinter, printReceipt, renderReceiptStrip, textRows } from '../lib/receipt'
+import { DEFAULT_DENSITY, RECEIPT_LAYOUTS, ReceiptLayout, ReceiptLook, connectPrinter, printReceipt, renderReceiptStrip, textRows } from '../lib/receipt'
 import { loadFrames } from '../lib/assets'
 import { FILTERS } from '../lib/filters'
 
@@ -265,6 +265,7 @@ export function PrinterTest() {
   const [frameChoice, setFrameChoice] = useState('feest')
   const [ditherChoice, setDitherChoice] = useState<ReceiptLook['dither']>('floyd')
   const [useCamera, setUseCamera] = useState(true)
+  const [layoutChoice, setLayoutChoice] = useState<ReceiptLayout>('lijst')
 
   // four photos for the test: from the camera if it works (a real face shows
   // far better how the print looks), otherwise made-up pictures
@@ -333,6 +334,7 @@ export function PrinterTest() {
         captionFace: 'script',
       },
       { dither: ditherChoice, gamma: 0.85 },
+      layoutChoice,
     )
     setPreview(canvas.toDataURL())
     say(`→ ${rows.length} regels van ${rows[0].length} bytes`)
@@ -343,9 +345,17 @@ export function PrinterTest() {
     setBusy(true)
     say('— Proefbonnetje —')
     try {
-      // the printer first, while the tap still counts; the photos after
-      await connectPrinter()
+      // the printer first, while the tap still counts; the photos after.
+      // without a printer the preview is still made
+      let connected = true
+      try {
+        await connectPrinter()
+      } catch (error) {
+        connected = false
+        say(`→ geen printer: ${String(error)}`)
+      }
       const rows = await buildReceipt()
+      if (!connected) return
       const started = performance.now()
       await printReceipt(rows, (step) => say(`→ ${step}`), DEFAULT_DENSITY)
       say(`Proefbonnetje verstuurd in ${((performance.now() - started) / 1000).toFixed(1)} s.`)
@@ -424,6 +434,13 @@ export function PrinterTest() {
         <select value={ditherChoice} onChange={(event) => setDitherChoice(event.target.value as ReceiptLook['dither'])}>
           <option value="floyd">Floyd–Steinberg</option>
           <option value="atkinson">Atkinson</option>
+        </select>
+        <select value={layoutChoice} onChange={(event) => setLayoutChoice(event.target.value as ReceiptLayout)}>
+          {RECEIPT_LAYOUTS.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
         </select>
         <label>
           <input type="checkbox" checked={useCamera} onChange={(event) => setUseCamera(event.target.checked)} /> camera

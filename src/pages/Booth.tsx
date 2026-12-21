@@ -1,15 +1,19 @@
+import { inPage, navigate } from '../lib/navigate'
 import { CSSProperties, PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CameraStage } from '../booth/CameraStage'
 import { FrameTray } from '../booth/Trays'
 import { StripPreview } from '../booth/StripPreview'
 import { useCamera } from '../booth/useCamera'
 import { Frame, PAPER_FRAMES, loadFrames } from '../lib/assets'
-import { BOOTH_NAME, PARTY_DATE, PARTY_NAME, PARTY_YEAR } from '../lib/config'
+import { BOOTH_NAME, PARTY_DATE, PARTY_NAME } from '../lib/config'
 import { cssFilter, filterById, withExposure } from '../lib/filters'
 import { CaptionFace, PlacedSticker, StripOptions, renderStrip } from '../lib/render'
 import { CAPTURE_HEIGHT, CAPTURE_WIDTH, STRIP, bleedTop, drawCover } from '../lib/strip'
 import { Handoff, HandoffError, handOff, newStripId, storeStrip } from '../lib/handoff'
+import Confetti, { Bulbs } from '../booth/Confetti'
+import '../styles/party.css'
 import { canPrintReceipts, connectPrinter, printReceipt, renderReceiptStrip } from '../lib/receipt'
+import PrinterChip from '../booth/PrinterChip'
 import '../styles/booth.css'
 
 type Phase = 'intro' | 'shoot' | 'develop' | 'edit'
@@ -97,6 +101,16 @@ export function Booth() {
   const [countdown, setCountdown] = useState<number | null>(null)
   const [flashing, setFlashing] = useState(false)
   const [screenFlash, setScreenFlash] = useState(0)
+  // the curtain on the start screen slides open before the camera appears
+  const [opening, setOpening] = useState(false)
+  function enterBooth() {
+    if (opening) return
+    setOpening(true)
+    window.setTimeout(() => {
+      setOpening(false)
+      void openBooth()
+    }, 750)
+  }
   const [shooting, setShooting] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
@@ -281,25 +295,39 @@ export function Booth() {
   // a receipt on the little bluetooth printer: the strip with its frame, in
   // black and white on the roll
   async function handleReceipt() {
+    if (!canPrintReceipts()) {
+      setNote('printen kan hier niet: deze browser heeft geen bluetooth. gebruik Chrome op Android of laptop, of de Bluefy-app op de iPad')
+      return
+    }
     setBusy('receipt')
     setNote(null)
     try {
+      // the printer first, while the tap still counts (only the first time
+      // does this ask anything)
       await connectPrinter()
-      const [{ rows }, colour] = await Promise.all([renderReceiptStrip(stripOptions), renderStrip(stripOptions)])
-      // while it prints, the screen shows the strip sliding out of a printer,
-      // as far as it has been sent
-      setPrinting({ preview: colour.toDataURL('image/jpeg', 0.85), fraction: 0, label: 'printer zoeken…', done: false })
-      await printReceipt(rows, (step, fraction) =>
+      const [{ canvas: receipt, rows }, colour] = await Promise.all([renderReceiptStrip(stripOptions), renderStrip(stripOptions)])
+      // the screen shows the black-and-white receipt coming out of a printer,
+      // as far as it has been sent, and beside it the colour strip with a qr
+      // code for the guest's phone
+      setPrinting({
+        preview: receipt.toDataURL(),
+        colour: colour.toDataURL('image/jpeg', 0.85),
+        qr: null,
+        fraction: 0,
+        label: 'printen…',
+        done: false,
+      })
+      void qrForPrinting()
+      await printReceipt(rows, (_step, fraction) =>
         setPrinting((current) =>
           current && {
             ...current,
             fraction: fraction ?? current.fraction,
-            label: fraction !== undefined ? 'je bonnetje wordt geprint…' : step === 'printer zoeken' ? 'printer zoeken…' : 'even geduld…',
+            label: fraction !== undefined ? 'je bonnetje wordt geprint…' : 'even geduld…',
           },
         ),
       )
-      setPrinting((current) => current && { ...current, fraction: 1, label: 'klaar! pak je bonnetje', done: true })
-      window.setTimeout(() => setPrinting(null), 3500)
+      setPrinting((current) => current && { ...current, fraction: 1, label: 'klaar! scheur je bonnetje af', done: true })
     } catch (error) {
       setPrinting(null)
       const message = String(error)
@@ -313,15 +341,40 @@ export function Booth() {
     }
   }
 
+  // the qr code for the colour strip, shown next to the printing receipt
+  async function qrForPrinting() {
+    try {
+      const version = `${stripIdRef.current}:${frameId}:${shots.map((shot) => shot?.dataset.taken).join(',')}`
+      let result
+      if (storedRef.current === version) result = await handOff(null, stripIdRef.current, true)
+      else {
+        result = await handOff(await renderStrip(stripOptions), stripIdRef.current)
+        storedRef.current = version
+        if (storeTimerRef.current) window.clearTimeout(storeTimerRef.current)
+        storeTimerRef.current = null
+      }
+      setPrinting((current) => current && { ...current, qr: result.qr })
+    } catch {
+      // no qr code then; the receipt still prints
+    }
+  }
+
   // the strip is stored first, so it is already in the gallery when it opens
   async function openGallery() {
     setBusy('gallery')
     await storeLatest()
-    window.location.href = '/galerij'
+    navigate('/galerij')
   }
 
 
-  const [printing, setPrinting] = useState<{ preview: string; fraction: number; label: string; done: boolean } | null>(null)
+  const [printing, setPrinting] = useState<{
+    preview: string
+    colour: string
+    qr: string | null
+    fraction: number
+    label: string
+    done: boolean
+  } | null>(null)
 
   async function handleHandoff() {
     setBusy('handoff')
@@ -354,33 +407,45 @@ export function Booth() {
 
   if (phase === 'intro') {
     return (
-      <div className="booth intro">
-        <header className="bar">
-          <span className="mark">{BOOTH_NAME}</span>
-          <span className="bar-note">
-            {PARTY_NAME} · {PARTY_YEAR}
-          </span>
-        </header>
+      <div className={`booth intro party${opening ? ' opening' : ''}`}>
+        <Confetti />
+        <div className="corner-links">
+          <PrinterChip />
+          <a className="corner-link" {...inPage('/galerij')}>
+            🖼 Galerij
+          </a>
+        </div>
 
-        <div className="intro-layout">
-          <div className="intro-card">
-            <h1 className="intro-title">Vier foto’s, één strip.</h1>
-            <p className="intro-copy">
-              De booth telt vier keer af, daarna rolt de strip eruit. Kies een lijst en neem hem
-              mee op je telefoon.
-            </p>
-            <button className="button" onClick={openBooth}>
-              Start de photobooth
+        <div className="cabinet">
+          <div className="marquee">
+            <Bulbs count={14} />
+            <span className="marquee-word">PHOTO BOOTH</span>
+          </div>
+
+          <div className="cabinet-body">
+            <button className="curtain-window" onClick={enterBooth} aria-label="Tik om te beginnen">
+              <span className="curtain left" />
+              <span className="curtain right" />
+              <span className="curtain-rail" />
+              <span className="booth-sign">
+                <span className="booth-sign-title">{PARTY_NAME}</span>
+                <span className="booth-sign-date">{PARTY_DATE}</span>
+              </span>
+              <span className="start-button">
+                <span className="start-icon" aria-hidden="true">📸</span>
+                Tik om te beginnen
+              </span>
             </button>
-            <a className="button quiet gallery-link" href="/galerij">
-              Bekijk de galerij
-            </a>
-            <p className="intro-foot">Je strip wordt ook bewaard in de fotogalerij van het feest.</p>
-          </div>
 
-          <div className="intro-strip" aria-hidden="true">
-            <StripPreview options={sampleStrip} selectedKey={null} onSelect={() => {}} onChange={() => {}} />
+            <div className="cabinet-side" aria-hidden="true">
+              <span className="side-label">foto’s</span>
+              <span className="side-slot" />
+              <div className="side-strip">
+                <StripPreview options={sampleStrip} selectedKey={null} onSelect={() => {}} onChange={() => {}} />
+              </div>
+            </div>
           </div>
+          <div className="cabinet-foot" />
         </div>
       </div>
     )
@@ -389,11 +454,24 @@ export function Booth() {
   if (phase === 'shoot') {
     const pending = shots.filter((shot) => !shot).length
     return (
-      <div className="booth shoot">
+      <div className="booth shoot party">
         {screenFlash > 0 && flashing && <div key={screenFlash} className="screen-flash" aria-hidden="true" />}
-        <header className="bar">
-          <span className="mark">{BOOTH_NAME}</span>
-          <span className="bar-note">{filledShots.length} van {STRIP.photoCount} gemaakt</span>
+        <span className="drape left" aria-hidden="true" />
+        <span className="drape right" aria-hidden="true" />
+        <div className="marquee thin" aria-hidden="true">
+          <Bulbs count={18} />
+        </div>
+        <header className="party-bar">
+          <button className="party-back" onClick={() => { cancelSequence(); startOver() }} aria-label="terug naar het begin">
+            ←
+          </button>
+          <span className="party-step">
+            {shooting
+              ? `foto ${Math.min(filledShots.length + 1, STRIP.photoCount)} van ${STRIP.photoCount}`
+              : pending === STRIP.photoCount
+                ? 'kijk in de camera en lach!'
+                : `nog ${pending} te gaan`}
+          </span>
         </header>
 
         <CameraStage
@@ -409,6 +487,15 @@ export function Booth() {
           onToggleMirror={() => setMirrored((current) => !current)}
           onRetry={() => camera.start()}
         />
+
+        <div className="count-lamps" aria-hidden="true">
+          {Array.from({ length: COUNTDOWN_FROM }, (_, index) => (
+            <span
+              key={index}
+              className={`count-lamp${countdown !== null && (countdown === 0 || index < COUNTDOWN_FROM - countdown + 1) ? ' lit' : ''}`}
+            />
+          ))}
+        </div>
 
         <div className="shot-rail">
           {thumbnails.map((thumb, index) => (
@@ -427,7 +514,7 @@ export function Booth() {
         <div className="actions">
           {shooting ? (
             <button className="button quiet" onClick={cancelSequence}>
-              Stoppen
+              Stop
             </button>
           ) : (
             <button
@@ -435,7 +522,7 @@ export function Booth() {
               disabled={camera.state.status !== 'live'}
               onClick={() => runSequence(shots.map((shot, index) => (shot ? -1 : index)).filter((index) => index >= 0))}
             >
-              {pending === STRIP.photoCount ? 'Maak er vier' : `Nog ${pending}`}
+              {pending === STRIP.photoCount ? 'Start! 📸' : `Verder 📸 (nog ${pending})`}
             </button>
           )}
           {filledShots.length === 3 && !shooting && (
@@ -450,7 +537,7 @@ export function Booth() {
 
   if (phase === 'develop') {
     return (
-      <div className="booth develop" onClick={() => setPhase('edit')}>
+      <div className="booth develop party" onClick={() => setPhase('edit')}>
         <header className="bar">
           <span className="mark">{BOOTH_NAME}</span>
         </header>
@@ -472,10 +559,14 @@ export function Booth() {
   }
 
   return (
-    <div className="booth edit">
-      <header className="bar">
-        <span className="mark">{BOOTH_NAME}</span>
-        <span className="bar-note">{STRIP.photoCount} foto’s · klaar</span>
+    <div className="booth edit party">
+      <span className="drape left" aria-hidden="true" />
+      <span className="drape right" aria-hidden="true" />
+      <header className="party-bar">
+        <span className="party-step">gelukt! kies je lijst ✨</span>
+        <div className="corner-links in-bar">
+          <PrinterChip />
+        </div>
       </header>
 
       <div className="edit-layout" ref={layoutRef} style={{ '--strip-share': stripShare } as CSSProperties}>
@@ -509,16 +600,15 @@ export function Booth() {
 
           <div className="actions stacked">
             <button className="button" disabled={!!busy} onClick={handleHandoff}>
-              {busy === 'handoff' ? 'QR-code maken…' : 'Naar je telefoon (QR)'}
+              {busy === 'handoff' ? 'QR-code maken…' : '📱 Naar je telefoon (QR)'}
             </button>
             <button className="button quiet" disabled={!!busy} onClick={openGallery}>
-              {busy === 'gallery' ? 'Even bewaren…' : 'Galerij'}
+              {busy === 'gallery' ? 'Even bewaren…' : '🖼 Galerij'}
             </button>
-            {canPrintReceipts() && (
-              <button className="button quiet" disabled={!!busy} onClick={handleReceipt}>
-                {busy === 'receipt' ? 'Printen…' : 'Bonnetje printen'}
-              </button>
-            )}
+            <button className="button print-button" disabled={!!busy} onClick={handleReceipt}>
+              {busy === 'receipt' ? 'Printen…' : '🧾 Printen'}
+            </button>
+            <p className="retake-label">foto opnieuw?</p>
             <div className="retake-row">
               {EVERY_SHOT.map((index) => (
                 <button
@@ -531,8 +621,8 @@ export function Booth() {
                 </button>
               ))}
             </div>
-            <button className="button quiet small" onClick={startOver}>
-              Volgende gast
+            <button className="button next-guest" onClick={startOver}>
+              Klaar · volgende gast 🎉
             </button>
           </div>
         </div>
@@ -541,18 +631,46 @@ export function Booth() {
       {screenFlash > 0 && flashing && <div key={screenFlash} className="screen-flash" aria-hidden="true" />}
 
       {printing && (
-        <div className="printing" role="status" aria-live="polite" onClick={() => printing.done && setPrinting(null)}>
-          <div className="printing-machine">
-            <div className="printing-slot" />
-            <div className="printing-paper">
-              <img
-                src={printing.preview}
-                alt="jouw bonnetje"
-                style={{ transform: `translateY(${-100 + Math.max(6, printing.fraction * 100)}%)` }}
-              />
+        <div className="printing" role="status" aria-live="polite">
+          <div className="printing-columns">
+            <div className="printing-side">
+              <div className="printing-machine">
+                <div className="printing-slot">
+                  <span className="printing-led" />
+                </div>
+                <div className="printing-paper">
+                  <img
+                    src={printing.preview}
+                    alt="jouw bonnetje"
+                    style={{ transform: `translateY(${-100 + Math.max(4, printing.fraction * 100)}%)` }}
+                  />
+                </div>
+              </div>
+              <p className={`printing-label${printing.done ? ' done' : ''}`}>{printing.label}</p>
+            </div>
+
+            <div className="printing-side colour">
+              <p className="printing-caption">en in kleur op je telefoon</p>
+              <div className="printing-colour">
+                <img src={printing.colour} alt="jouw strip in kleur" />
+                <div className="printing-qr">
+                  {printing.qr ? <img src={printing.qr} alt="QR-code naar jouw strip in kleur" /> : <span>QR-code…</span>}
+                  <span>scan & bewaar</span>
+                </div>
+              </div>
             </div>
           </div>
-          <p className={`printing-label${printing.done ? ' done' : ''}`}>{printing.label}</p>
+
+          {printing.done && (
+            <div className="printing-actions">
+              <button className="button quiet" onClick={() => setPrinting(null)}>
+                Terug
+              </button>
+              <button className="button next-guest" onClick={() => { setPrinting(null); startOver() }}>
+                Klaar · volgende gast 🎉
+              </button>
+            </div>
+          )}
         </div>
       )}
 
