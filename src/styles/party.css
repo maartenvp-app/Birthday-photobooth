@@ -1253,3 +1253,38 @@
     font-size: 34vw;
   }
 }
+
+/* the little menu under the printer button */
+.printer-menu-wrap {
+  position: relative;
+}
+
+.printer-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 210px;
+  padding: 6px;
+  border-radius: 14px;
+  background: #2a0f22;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.printer-menu button {
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  color: #fff4f8;
+  background: transparent;
+  cursor: pointer;
+}
+
+.printer-menu button:active {
+  background: rgba(255, 255, 255, 0.1);
+}

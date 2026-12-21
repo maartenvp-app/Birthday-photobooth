@@ -733,6 +733,8 @@ export function onPrinterState(listen: (state: PrinterState) => void): () => voi
 function remember(chosen: Bt) {
   device = chosen
   device.addEventListener('gattserverdisconnected', () => {
+    // a printer that was swapped out on purpose stays forgotten
+    if (device !== chosen) return
     writer = null
     setPrinterState('lost')
     // a printer that dozed off or was out of reach for a moment: try to get
@@ -752,58 +754,8 @@ function remember(chosen: Bt) {
   })
 }
 
-// the printer is chosen once. after that it is kept for as long as the page is
-// open (the booth no longer reloads the page when going to the gallery), and
-// it is reconnected by itself. browsers that remember allowed devices between
-// visits (chrome with persistent bluetooth permissions) find it without asking
-export async function connectPrinter(): Promise<void> {
-  const nav = navigator as Bt
-  if (!nav.bluetooth) throw new Error('deze browser kan geen bluetooth (gebruik Chrome op Android of laptop, of de Bluefy-app op iPad)')
-  if (!device && typeof nav.bluetooth.getDevices === 'function') {
-    try {
-      const known: Bt[] = await nav.bluetooth.getDevices()
-      const printer = known.find((item) => (item.name ?? '').startsWith('CRAFTS'))
-      if (printer) remember(printer)
-    } catch {
-      // not available here: ask instead
-    }
-  }
-  if (!device) {
-    remember(
-      // every nearby device is listed, as on the printer test page that worked
-      // in bluefy: a name filter left the list empty on the ipad
-      await nav.bluetooth.requestDevice({
-        acceptAllDevices: true,
-        optionalServices: [SERVICE],
-      }),
-    )
-  }
-  if (!writer || !device.gatt.connected) {
-    setPrinterState('connecting')
-    try {
-      const server = await device.gatt.connect()
-      const service = await server.getPrimaryService(SERVICE)
-      writer = await service.getCharacteristic(WRITE)
-      credits = 0
-      creditMode = false
-      for (const uuid of [NOTIFY, '0000ff03-0000-1000-8000-00805f9b34fb']) {
-        try {
-          const notify = await service.getCharacteristic(uuid)
-          notify.addEventListener('characteristicvaluechanged', onNotify)
-          await notify.startNotifications()
-        } catch {
-          // the acknowledgements are only nice to have
-        }
-      }
-      await sleep(300)
-    } catch (error) {
-      setPrinterState('lost')
-      throw error
-    }
-  }
-  setPrinterState('ready')
-}
-
+// forget the chosen printer, so the next connect shows the list of devices
+// again. call it straight from a tap, followed by connectPrinter()
 export function forgetPrinter() {
   try {
     device?.gatt?.disconnect()
@@ -812,6 +764,66 @@ export function forgetPrinter() {
   }
   device = null
   writer = null
+  setPrinterState('none')
+}
+
+// the printer is chosen once. after that it is kept for as long as the page is
+// open (the booth no longer reloads the page when going to the gallery), and
+// it is reconnected by itself. browsers that remember allowed devices between
+// visits (chrome with persistent bluetooth permissions) find it without asking
+export async function connectPrinter(): Promise<void> {
+  const nav = navigator as Bt
+  if (!nav.bluetooth) throw new Error('deze browser kan geen bluetooth (gebruik Chrome op Android of laptop, of de Bluefy-app op iPad)')
+  // no remembered device: the same list of every nearby bluetooth device as on
+  // the printer test page, to pick the printer from
+  if (!device) remember(await ask(nav))
+  if (writer && device.gatt.connected) {
+    setPrinterState('ready')
+    return
+  }
+  setPrinterState('connecting')
+  try {
+    await openConnection()
+  } catch (error) {
+    // the printer would not answer: forget it, so the next tap shows the list
+    // again instead of getting stuck on a printer that will not connect
+    forgetPrinter()
+    setPrinterState('lost')
+    throw error
+  }
+  setPrinterState('ready')
+}
+
+// every nearby device, exactly as the printer test page asks for them
+const TEST_PAGE_SERVICES = [
+  '000018f0-0000-1000-8000-00805f9b34fb',
+  '0000ff00-0000-1000-8000-00805f9b34fb',
+  'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+  '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+  '0000ae30-0000-1000-8000-00805f9b34fb',
+  '0000ae3a-0000-1000-8000-00805f9b34fb',
+  '0000fee7-0000-1000-8000-00805f9b34fb',
+]
+function ask(nav: Bt): Promise<Bt> {
+  return nav.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: TEST_PAGE_SERVICES })
+}
+
+async function openConnection() {
+  const server = await device.gatt.connect()
+  const service = await server.getPrimaryService(SERVICE)
+  writer = await service.getCharacteristic(WRITE)
+  credits = 0
+  creditMode = false
+  for (const uuid of [NOTIFY, '0000ff03-0000-1000-8000-00805f9b34fb']) {
+    try {
+      const notify = await service.getCharacteristic(uuid)
+      notify.addEventListener('characteristicvaluechanged', onNotify)
+      await notify.startNotifications()
+    } catch {
+      // the acknowledgements are only nice to have
+    }
+  }
+  await sleep(300)
 }
 
 async function writeOnce(part: Uint8Array) {

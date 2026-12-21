@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { canPrintReceipts, connectPrinter, getPrinterState, onPrinterState } from '../lib/receipt'
+import { canPrintReceipts, connectPrinter, forgetPrinter, getPrinterState, onPrinterState } from '../lib/receipt'
 
 // a small button for whoever sets up the booth: pair the printer once at the
-// start of the evening, and see whether it is still connected
+// start of the evening, see whether it is still connected, and pick another
+// printer if need be
 export default function PrinterChip() {
   const [state, setState] = useState(getPrinterState())
   const [error, setError] = useState(false)
+  const [open, setOpen] = useState(false)
   useEffect(() => onPrinterState(setState), [])
   if (!canPrintReceipts()) return null
 
@@ -15,24 +17,44 @@ export default function PrinterChip() {
       : state === 'connecting'
         ? 'printer verbinden…'
         : state === 'lost'
-          ? 'printer kwijt · tik'
+          ? 'printer kwijt'
           : error
             ? 'niet gelukt · tik'
             : 'printer koppelen'
 
+  async function connect(choose: boolean) {
+    setOpen(false)
+    setError(false)
+    try {
+      if (choose) forgetPrinter()
+      await connectPrinter()
+    } catch {
+      setError(true)
+    }
+  }
+
   return (
-    <button
-      className={`corner-link printer-chip ${state}`}
-      onClick={async () => {
-        setError(false)
-        try {
-          await connectPrinter()
-        } catch {
-          setError(true)
-        }
-      }}
-    >
-      {label}
-    </button>
+    <div className="printer-menu-wrap">
+      <button
+        className={`corner-link printer-chip ${state}`}
+        aria-expanded={open}
+        onClick={() => (state === 'none' && !open ? void connect(false) : setOpen((value) => !value))}
+      >
+        {label}
+        {state !== 'none' && <span aria-hidden="true"> ▾</span>}
+      </button>
+      {open && (
+        <div className="printer-menu" role="menu">
+          {state !== 'ready' && (
+            <button role="menuitem" onClick={() => void connect(false)}>
+              opnieuw verbinden
+            </button>
+          )}
+          <button role="menuitem" onClick={() => void connect(true)}>
+            andere printer kiezen
+          </button>
+        </div>
+      )}
+    </div>
   )
 }
