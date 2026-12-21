@@ -1400,3 +1400,32 @@
     padding: 0 6px;
   }
 }
+
+/* printing on an upright ipad: receipt on the left, colour strip and qr code
+   on the right, the same as lying down, so it all fits on one screen */
+@media (orientation: portrait) and (min-width: 601px) {
+  .printing-columns {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 4vw;
+  }
+  .booth.party .printing-machine {
+    width: min(36vw, 290px);
+  }
+  .booth.party .printing-slot {
+    width: 108%;
+  }
+  .booth.party .printing-paper {
+    max-height: calc(100dvh - 260px);
+  }
+  .printing-colour {
+    flex-direction: column;
+    align-items: center;
+  }
+  .printing-colour > img {
+    width: min(22vw, calc((100dvh - 520px) / 3));
+  }
+  .printing-qr {
+    width: min(26vw, 200px);
+  }
+}
