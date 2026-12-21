@@ -754,6 +754,32 @@ function remember(chosen: Bt) {
   })
 }
 
+// after a reload: a browser that keeps bluetooth permissions (bluefy's
+// "background connections" switch, chrome with persistent permissions) may
+// still know the printer. this is tried once when the page opens, never on a
+// tap: anything awaited before the device list makes the browser refuse to
+// show the list for that tap
+let restoring = false
+export async function restorePrinter(): Promise<void> {
+  const nav = navigator as Bt
+  if (restoring || device || !nav.bluetooth || typeof nav.bluetooth.getDevices !== 'function') return
+  restoring = true
+  try {
+    const known: Bt[] = await nav.bluetooth.getDevices()
+    const printer = known.find((item) => (item.name ?? '').toUpperCase().startsWith('CRAFTS'))
+    if (!printer || device) return
+    remember(printer)
+    setPrinterState('connecting')
+    await openConnection()
+    setPrinterState('ready')
+  } catch {
+    // not supported, or the printer is off: the button asks as usual
+    forgetPrinter()
+  } finally {
+    restoring = false
+  }
+}
+
 // forget the chosen printer, so the next connect shows the list of devices
 // again. call it straight from a tap, followed by connectPrinter()
 export function forgetPrinter() {
@@ -774,19 +800,6 @@ export function forgetPrinter() {
 export async function connectPrinter(): Promise<void> {
   const nav = navigator as Bt
   if (!nav.bluetooth) throw new Error('deze browser kan geen bluetooth (gebruik Chrome op Android of laptop, of de Bluefy-app op iPad)')
-  // after a reload: a browser that keeps bluetooth permissions (bluefy's
-  // "background connections" switch, chrome with persistent permissions) may
-  // still know the printer, so it is tried first without asking. if it will
-  // not connect it is forgotten below and the next tap shows the list
-  if (!device && typeof nav.bluetooth.getDevices === 'function') {
-    try {
-      const known: Bt[] = await nav.bluetooth.getDevices()
-      const printer = known.find((item) => (item.name ?? '').toUpperCase().startsWith('CRAFTS'))
-      if (printer) remember(printer)
-    } catch {
-      // not supported here
-    }
-  }
   // no remembered device: the same list of every nearby bluetooth device as on
   // the printer test page, to pick the printer from
   if (!device) remember(await ask(nav))

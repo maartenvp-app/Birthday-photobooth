@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { canPrintReceipts, connectPrinter, forgetPrinter, getPrinterState, onPrinterState } from '../lib/receipt'
+import { canPrintReceipts, connectPrinter, forgetPrinter, getPrinterState, onPrinterState, restorePrinter } from '../lib/receipt'
 
 // a small button for whoever sets up the booth: pair the printer once at the
 // start of the evening, see whether it is still connected, and pick another
@@ -9,6 +9,10 @@ export default function PrinterChip() {
   const [error, setError] = useState(false)
   const [open, setOpen] = useState(false)
   useEffect(() => onPrinterState(setState), [])
+  // a printer this browser already knows is looked up when the page opens
+  useEffect(() => {
+    void restorePrinter()
+  }, [])
   if (!canPrintReceipts()) return null
 
   const label =
