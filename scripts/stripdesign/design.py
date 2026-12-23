@@ -150,14 +150,35 @@ def s11():
     names(c, y+88, 'Chewy', '#2a1424', '#7a6a72', size=46, maxw=330, sans='Chewy', datesize=16); return s
 def s12():
     s, c, y = base('#ffffff', 'top')
-    for x, label, col in [(150, '26', '#c2185b'), (450, '60', '#2f5aa8')]:
-        CURRENT.update(sans='Abril Fatface')
-        text(c, label, x, y+120, 96, 'Poppins', col)
-        c.set_source_rgba(*rgb('#2a1424')); c.set_line_width(2); c.move_to(x, y+34); c.line_to(x, y+48); c.stroke()
-        c.set_source_rgba(*rgb('#ffb000')); c.save(); c.translate(x, y+24); c.scale(0.55, 1); c.arc(0, 0, 11, 0, 7); c.restore(); c.fill()
+    # number candles: each digit is a candle with white diagonal stripes and a
+    # dark outline, with its own wick and teardrop flame, so it still reads as
+    # a candle on the black-and-white receipt
+    base_y = y + 122
+    for cx, label, col in [(150, '26', '#ff9cc0'), (450, '60', '#8cbcf0')]:
+        c.select_font_face('Abril Fatface'); c.set_font_size(92)
+        total = c.text_extents(label)[4]; x = cx - total/2
+        for ch in label:
+            xb, yb, tw, th, xa, ya = c.text_extents(ch)
+            # the digit's shape, filled, striped and outlined
+            c.new_path(); c.move_to(x, base_y); c.text_path(ch); path = c.copy_path()
+            c.set_source_rgba(*rgb(col)); c.fill()
+            c.save(); c.new_path(); c.append_path(path); c.clip()
+            c.set_source_rgba(1, 1, 1, 1); c.set_line_width(6)
+            for k in range(-4, 8):
+                sx = x + k*16; c.move_to(sx, base_y + 10); c.line_to(sx + 40, base_y - 80); c.stroke()
+            c.restore()
+            c.new_path(); c.append_path(path); c.set_source_rgba(*rgb('#2a1424')); c.set_line_width(2.5); c.set_line_join(1); c.stroke()
+            # wick and flame above the middle of the digit
+            mx = x + xb + tw/2; top = base_y + yb
+            c.set_source_rgba(*rgb('#2a1424')); c.set_line_width(2.5); c.move_to(mx, top - 1); c.line_to(mx, top - 10); c.stroke()
+            fy = top - 12
+            c.new_path(); c.move_to(mx, fy - 26); c.curve_to(mx + 13, fy - 12, mx + 10, fy, mx, fy); c.curve_to(mx - 10, fy, mx - 13, fy - 12, mx, fy - 26); c.close_path()
+            c.set_source_rgba(*rgb('#ffc233')); c.fill_preserve(); c.set_source_rgba(*rgb('#2a1424')); c.set_line_width(2.2); c.stroke()
+            c.new_path(); c.arc(mx, fy - 7, 3.5, 0, 7); c.set_source_rgba(*rgb('#2a1424')); c.fill()
+            x += xa
     CURRENT.update(script='Abril Fatface', upper=False, slant=False, bold=False)
-    text(c, '&', 300, y+108, 46, 'Norican', '#2a1424')
-    CURRENT.update(sans='Quicksand'); text(c, 'Femke & Tom' if OVERRIDE.get('nodate') else 'Femke & Tom  ·  ' + OVERRIDE.get('date', DATE), 300, y+158, 24 if OVERRIDE.get('nodate') else 20, colour='#6e5a66'); return s
+    text(c, '&', 300, y+110, 46, 'Norican', '#2a1424')
+    CURRENT.update(sans='Quicksand'); text(c, 'Femke & Tom' if OVERRIDE.get('nodate') else 'Femke & Tom  ·  ' + OVERRIDE.get('date', DATE), 300, y+160, 24 if OVERRIDE.get('nodate') else 20, colour='#2a1424'); return s
 def s14():
     s, c = new(600); g = cairo.LinearGradient(0, 0, 0, H); g.add_color_stop_rgba(0, *rgb('#0e1a3d')); g.add_color_stop_rgba(1, *rgb('#24124a')); c.set_source(g); c.paint()
     top, y = layout('top'); rnd = random.Random(21)
