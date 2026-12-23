@@ -30,12 +30,12 @@ def names(c, y, font, ink, sub, upper=False, size=52, slant=False, bold=False, m
     sz = fit(c, label, 'Norican', maxw, size); text(c, label, 300, y, sz, 'Norican', ink)
     text(c, date.upper() if upper else date, 300, y + 36, datesize, colour=sub, spacing=2 if upper else 0)
 
-def confetti(c, y0, y1, n, seed):
+def confetti(c, y0, y1, n, seed, w=12):
     rnd = random.Random(seed); cols = ['#ff5c93', '#f4c542', '#4fb3e8', '#7ed37a', '#b07ce0']
     for _ in range(n):
         x, y = rnd.random()*600, y0 + rnd.random()*(y1-y0)
         c.set_source_rgba(*rgb(rnd.choice(cols))); c.save(); c.translate(x, y); c.rotate(rnd.random()*3)
-        (c.rectangle(-6, -2.5, 12, 5) if rnd.random() < 0.6 else c.arc(0, 0, 4, 0, 7)); c.fill(); c.restore()
+        (c.rectangle(-w/2, -w/5, w, w*0.4) if rnd.random() < 0.6 else c.arc(0, 0, w*0.32, 0, 7)); c.fill(); c.restore()
 
 # ---- bottom band designs
 def s01():
@@ -47,16 +47,28 @@ def s02():
     names(c, y+92, 'Cinzel', '#f3d27a', '#bfb6a0', upper=True, size=42); return s
 def s03():
     s, c, y = base('#ffffff', 'bottom'); CURRENT.update(sans='Fredoka')
-    confetti(c, y+14, y+40, 12, 4); confetti(c, y+140, y+168, 12, 7)
-    names(c, y+96, 'Fredoka', '#2a1424', '#7a6a72', bold=True, size=48, maxw=470); return s
+    # snippers big enough to read as confetti on a thermal receipt, not as dust
+    confetti(c, y+12, y+38, 9, 4, w=20); confetti(c, y+154, y+170, 9, 7, w=20)
+    names(c, y+90, 'Fredoka', '#2a1424', '#5e4e56', bold=True, size=48, maxw=470, datesize=24); return s
 def s09():
     s, c, y = base('#fbf6ea', 'bottom'); CURRENT.update(sans='Playfair Display')
     rnd = random.Random(9)
     for _ in range(8):
         x = rnd.random()*600; yy = y + 10 + rnd.random()*150; r = 3+rnd.random()*8
         c.set_source_rgba(*rgb('#d9b65e', 0.5)); c.set_line_width(2); c.arc(x, yy, r, 0, 7); c.stroke()
-    glass(c, 262, y+78, 50, -0.25, '#f2d27a'); glass(c, 338, y+78, 50, 0.25, '#f2d27a')
-    names(c, y+132, 'Playfair Display', '#7a5a16', '#9a8a60', slant=True, size=40); return s
+    for x, ang in [(258, -0.28), (342, 0.28)]:
+        c.save(); c.translate(x, y+88); c.rotate(ang); g = 60
+        # the champagne in the bowl, then the glass drawn round it in dark gold
+        c.set_source_rgba(*rgb('#f2d27a')); c.move_to(-g*0.3, -g*0.92); c.line_to(g*0.3, -g*0.92); c.line_to(g*0.2, -g*0.28); c.curve_to(g*0.1, -g*0.12, -g*0.1, -g*0.12, -g*0.2, -g*0.28); c.close_path(); c.fill()
+        c.set_source_rgba(*rgb('#7a5a16')); c.set_line_width(3.5); c.set_line_join(1)
+        c.move_to(-g*0.34, -g*1.08); c.line_to(-g*0.22, -g*0.24); c.curve_to(-g*0.1, -g*0.08, g*0.1, -g*0.08, g*0.22, -g*0.24); c.line_to(g*0.34, -g*1.08); c.stroke()
+        c.move_to(0, -g*0.12); c.line_to(0, g*0.42); c.stroke(); c.move_to(-g*0.24, g*0.42); c.line_to(g*0.24, g*0.42); c.stroke()
+        c.restore()
+    # bubbles rising where the glasses clink
+    c.set_source_rgba(*rgb('#7a5a16')); c.set_line_width(2.5)
+    for bx, by, br in [(300, y+30, 6), (288, y+16, 4), (314, y+12, 5), (300, y+2+8, 3)]:
+        c.arc(bx, by, br, 0, 7); c.stroke()
+    names(c, y+136, 'Playfair Display', '#7a5a16', '#9a8a60', slant=True, size=40); return s
 def s10():
     s, c, y = base('#ffffff', 'bottom'); CURRENT.update(sans='Caveat')
     for (x, yy, r, col) in [(70, y+56, 26, '#ff6f9c'), (530, y+56, 26, '#4fb3e8')]: balloon(c, x, yy, r, col)
@@ -124,7 +136,7 @@ def s11():
     names(c, y+88, 'Chewy', '#2a1424', '#7a6a72', size=46, maxw=330, sans='Chewy', datesize=16); return s
 def s12():
     s, c, y = base('#ffffff', 'top')
-    for x, label, col in [(150, '26', '#e2557f'), (450, '60', '#2f5aa8')]:
+    for x, label, col in [(150, '26', '#c2185b'), (450, '60', '#2f5aa8')]:
         CURRENT.update(sans='Abril Fatface')
         text(c, label, x, y+120, 96, 'Poppins', col)
         c.set_source_rgba(*rgb('#2a1424')); c.set_line_width(2); c.move_to(x, y+34); c.line_to(x, y+48); c.stroke()
