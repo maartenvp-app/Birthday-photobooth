@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { DEFAULT_DENSITY, RECEIPT_LAYOUTS, ReceiptLayout, ReceiptLook, connectPrinter, printReceipt, renderReceiptStrip, textRows } from '../lib/receipt'
+import { DEFAULT_DENSITY, RECEIPT_LAYOUTS, RECEIPT_WIDTH, ReceiptLayout, ReceiptLook, connectPrinter, printReceipt, renderReceiptStrip, textRows } from '../lib/receipt'
 import { loadFrames } from '../lib/assets'
 import { FILTERS } from '../lib/filters'
 
@@ -101,6 +101,26 @@ function reverseBits(b: number): number {
   let r = 0
   for (let i = 0; i < 8; i += 1) r |= ((b >> i) & 1) << (7 - i)
   return r
+}
+
+// printer rows as a picture, for the preview on this page
+function rowsToImage(rows: Uint8Array[]): string {
+  const width = rows[0].length * 8
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = rows.length
+  const ctx = canvas.getContext('2d')!
+  const image = ctx.createImageData(width, rows.length)
+  rows.forEach((row, y) => {
+    for (let x = 0; x < width; x += 1) {
+      const v = row[x >> 3] & (0x80 >> (x & 7)) ? 0 : 255
+      const i = (y * width + x) * 4
+      image.data[i] = image.data[i + 1] = image.data[i + 2] = v
+      image.data[i + 3] = 255
+    }
+  })
+  ctx.putImageData(image, 0, 0)
+  return canvas.toDataURL()
 }
 
 export function PrinterTest() {
@@ -366,6 +386,57 @@ export function PrinterTest() {
     }
   }
 
+  // the decoration of every frame, without photos, one under the other with
+  // its name above it: one short receipt to see which lines print too thick
+  // or too thin
+  async function allDecorations() {
+    setBusy(true)
+    say('— Alle versieringen —')
+    try {
+      let connected = true
+      try {
+        await connectPrinter()
+      } catch (error) {
+        connected = false
+        say(`→ geen printer: ${String(error)}`)
+      }
+      const frames = await loadFrames()
+      const shots = await testShots()
+      const all: Uint8Array[] = []
+      const blank = () => new Uint8Array(RECEIPT_WIDTH / 8)
+      for (const frame of frames) {
+        const { rows } = await renderReceiptStrip(
+          {
+            shots,
+            frame,
+            filter: FILTERS.find((item) => item.id === 'feest') ?? FILTERS[0],
+            exposure: 0.52,
+            paper: 0,
+            stickers: [],
+            caption: 'Femke 26 & Tom 60',
+            subcaption: 'zaterdag 2 januari 2027',
+            captionFace: 'script',
+          },
+          { dither: ditherChoice, gamma: 0.85 },
+          'lijst',
+          true,
+        )
+        all.push(...textRows(frame.name ?? frame.id, 36), ...rows)
+        for (let i = 0; i < 40; i += 1) all.push(blank())
+        say(`→ ${frame.name ?? frame.id}: ${rows.length} regels`)
+      }
+      setPreview(rowsToImage(all))
+      say(`→ samen ${all.length} regels, ongeveer ${Math.round(all.length / 80)} cm`)
+      if (!connected) return
+      await printReceipt(all, (step) => say(`→ ${step}`))
+      say('Alle versieringen verstuurd.')
+    } catch (error) {
+      say(`Alle versieringen: fout ${String(error)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   // the same receipt three times, at the printer's three heat settings, each
   // with its name printed on top, so they can be laid side by side
   async function densityRow() {
@@ -447,6 +518,7 @@ export function PrinterTest() {
         </label>
         <button onClick={sampleReceipt} disabled={busy}>Proefbonnetje</button>
         <button onClick={densityRow} disabled={busy}>Drie dichtheden</button>
+        <button onClick={allDecorations} disabled={busy}>Alle versieringen</button>
         <button onClick={copyLog}>Log kopiëren</button>
       </div>
       <pre style={{ background: '#111', color: '#9f9', padding: 12, fontSize: 12, whiteSpace: 'pre-wrap', minHeight: 200 }}>

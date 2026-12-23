@@ -198,6 +198,9 @@ export async function renderReceiptStrip(
   options: StripOptions,
   look: ReceiptLook = DEFAULT_LOOK,
   layout: ReceiptLayout = 'lijst',
+  // only the frame's decoration (top and bottom band), no photos: for checking
+  // on paper whether its lines print too thick or too thin
+  bandOnly = false,
 ): Promise<{ canvas: HTMLCanvasElement; rows: Uint8Array[] }> {
   if (layout !== 'lijst') return renderLayout(options, look, layout)
   const empty = options.shots.map(() => null)
@@ -397,6 +400,20 @@ export async function renderReceiptStrip(
     finalGray.set(gray.subarray(0, headerRows * width), 0)
     big.forEach((photo, index) => finalGray.set(photo, (headerRows + index * (photoHeight + gap)) * width))
     finalGray.set(gray.subarray(footerStart * width), (finalHeight - footerRows) * width)
+  }
+  if (bandOnly && firstPhotoRow >= 0) {
+    const band = new Float32Array(width * (firstPhotoRow + height - lastPhotoRow - 1))
+    band.set(gray.subarray(0, firstPhotoRow * width), 0)
+    band.set(gray.subarray((lastPhotoRow + 1) * width), firstPhotoRow * width)
+    // the empty paper above and below the decoration is left out
+    const bandHeight = band.length / width
+    const inked = (y: number) => band.subarray(y * width, (y + 1) * width).some((v) => v < 250)
+    let top = 0
+    while (top < bandHeight - 1 && !inked(top)) top += 1
+    let bottom = bandHeight - 1
+    while (bottom > top && !inked(bottom)) bottom -= 1
+    finalHeight = bottom - top + 1
+    finalGray = band.slice(top * width, (bottom + 1) * width)
   }
   const bits = dither(finalGray, width, finalHeight, look.dither)
 
