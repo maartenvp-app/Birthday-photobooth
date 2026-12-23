@@ -1,3 +1,4 @@
+import math
 # one band only: all decoration and the names either above or below the four
 # photos, which stay at the standard size (564 x 388, 18 px borders)
 from strips import *
@@ -105,10 +106,18 @@ def s06():
     s, c, y = base('#ffffff', 'top'); cols = ['#ff6f9c', '#f4c542', '#4fb3e8', '#7ed37a', '#b07ce0']
     c.set_source_rgba(*rgb('#8a7a82')); c.set_line_width(2); c.move_to(0, 12); c.curve_to(200, 44, 400, 44, 600, 12); c.stroke()
     CURRENT.update(sans='Fredoka')
+    # each flag hangs from the line by both top corners, and is turned with
+    # the line, so the outer flags (where it slopes most) stay attached
+    line_y = lambda x: (lambda t: (1-t)**3*12 + 3*(1-t)**2*t*44 + 3*(1-t)*t**2*44 + t**3*12)(x/600)
     for k, ch in enumerate('HOERA'):
-        t = (k+0.5)/5; xx = 600*t; yy = (1-t)**3*12 + 3*(1-t)**2*t*44 + 3*(1-t)*t**2*44 + t**3*12
-        c.set_source_rgba(*rgb(cols[k % 5])); c.move_to(xx-32, yy); c.line_to(xx+32, yy); c.line_to(xx, yy+62); c.close_path(); c.fill()
-        text(c, ch, xx, yy+32, 24, 'Poppins', '#ffffff', cairo.FONT_WEIGHT_BOLD)
+        xx = 600*(k+0.5)/5
+        x1, x2 = xx - 32, xx + 32; y1, y2 = line_y(x1), line_y(x2)
+        ang = math.atan2(y2 - y1, x2 - x1); mx, my = (x1 + x2)/2, (y1 + y2)/2
+        tipx, tipy = mx - math.sin(ang)*62, my + math.cos(ang)*62
+        c.set_source_rgba(*rgb(cols[k % 5])); c.move_to(x1, y1); c.line_to(x2, y2); c.line_to(tipx, tipy); c.close_path(); c.fill()
+        c.save(); c.translate(mx, my); c.rotate(ang)
+        text(c, ch, 0, 32, 24, 'Poppins', '#ffffff', cairo.FONT_WEIGHT_BOLD)
+        c.restore()
     names(c, y+124, 'Shrikhand', '#2a1424', '#7a6a72', size=42, maxw=480, sans='Fredoka', datesize=16); return s
 def s07():
     s, c, y = base('#2a1424', 'top'); CURRENT.update(sans='Josefin Sans')
