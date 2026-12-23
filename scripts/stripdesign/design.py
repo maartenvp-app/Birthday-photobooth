@@ -131,8 +131,22 @@ def s08():
     names(c, y+118, 'Monoton', '#ff9ad5', '#cbb9e6', upper=True, size=36, datesize=15); return s
 def s11():
     s, c, y = base('#fff4f7', 'top'); CURRENT.update(sans='Chewy')
-    for x, col, label in [(80, '#ff6f9c', '26'), (520, '#2f5aa8', '60')]:
-        hat(c, x, y+138, 90, col); text(c, label, x, y+122, 20, 'Poppins', '#ffffff')
+    # hats drawn to print well: both equally light (a light dotted fill on the
+    # receipt), a dark outline, one white band, a big dark number and a white
+    # pompom, so they read as a pair
+    for x, col, label in [(80, '#ff9cc0', '26'), (520, '#8cbcf0', '60')]:
+        hs, base_y = 100, y+150
+        c.move_to(x, base_y-hs); c.line_to(x+hs*0.44, base_y); c.line_to(x-hs*0.44, base_y); c.close_path()
+        c.set_source_rgba(*rgb(col)); c.fill_preserve()
+        c.set_source_rgba(*rgb('#2a1424')); c.set_line_width(3); c.set_line_join(1); c.stroke()
+        t = 0.42
+        c.set_source_rgba(1, 1, 1, 1); c.set_line_width(7)
+        c.move_to(x-hs*0.44*t+4, base_y-hs*(1-t)); c.line_to(x+hs*0.44*t-4, base_y-hs*(1-t)); c.stroke()
+        CURRENT.update(sans='Poppins')
+        text(c, label, x, base_y-hs*0.2, 30, 'Poppins', '#2a1424')
+        c.new_path(); c.arc(x, base_y-hs-2, 10, 0, 7); c.set_source_rgba(1, 1, 1, 1); c.fill_preserve()
+        c.set_source_rgba(*rgb('#2a1424')); c.set_line_width(3); c.stroke()
+    CURRENT.update(sans='Chewy')
     names(c, y+88, 'Chewy', '#2a1424', '#7a6a72', size=46, maxw=330, sans='Chewy', datesize=16); return s
 def s12():
     s, c, y = base('#ffffff', 'top')
