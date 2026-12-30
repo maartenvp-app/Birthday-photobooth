@@ -126,13 +126,14 @@ function rowsToImage(rows: Uint8Array[]): string {
 
 // ---- decorations to stick on the photobooth box, printed on receipt paper ----
 
-type DecorationKind = 'banner' | 'zijkant' | 'kijkhier_rechts' | 'kijkhier_links' | 'film' | 'lampjes'
+type DecorationKind = 'banner' | 'zijkant' | 'zowerkthet' | 'kijkhier_rechts' | 'kijkhier_links' | 'film' | 'lampjes'
 
 export const DECORATIONS: { id: DecorationKind; label: string; length: number }[] = [
   { id: 'banner', label: 'Banner onder het venster (PHOTOBOOTH)', length: 20 },
   { id: 'zijkant', label: 'Zijkant van de doos (over het logo, 2× printen)', length: 28 },
   { id: 'kijkhier_rechts', label: 'Kijk hier, pijl naar rechts (links van de camera)', length: 7 },
   { id: 'kijkhier_links', label: 'Kijk hier, pijl naar links (rechts van de camera)', length: 7 },
+  { id: 'zowerkthet', label: 'Zo werkt het (rechts van de camera)', length: 8 },
   { id: 'film', label: 'Filmstroken voor de zijkanten (2 naast elkaar)', length: 24 },
   { id: 'lampjes', label: 'Lampjesranden voor de zijkanten (2 naast elkaar)', length: 24 },
 ]
@@ -218,6 +219,33 @@ export async function decorationRows(kind: DecorationKind, lengthCm: number): Pr
       c.fillText('★ PHOTOBOOTH ★', L / 2, 165 - (110 - size) * 0.15)
       fitFont(c, 'Femke 26 & Tom 60 · 2 januari 2027', script, 64, L - 140)
       c.fillText('Femke 26 & Tom 60 · 2 januari 2027', L / 2, 268)
+    })
+  } else if (kind === 'zowerkthet') {
+    // the five steps for guests, small enough for the margin above the window:
+    // within the middle 3.2 cm, trimmed along the dashed lines
+    lyingDown(ctx, (c, L) => {
+      const sans = (size: number, weight = 700) => `${weight} ${size}px system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif`
+      c.fillStyle = '#000'
+      c.font = sans(34, 900)
+      c.fillText('ZO WERKT HET', L / 2, 98)
+      const steps = ['Tik op het scherm', 'Kijk in de camera', 'Poseer 4 keer', 'Kies je lijst', 'Scheur je bonnetje af']
+      const column = (L - 40) / 2
+      steps.forEach((step, i) => {
+        const col = i < 3 ? 0 : 1
+        const row = i < 3 ? i : i - 3
+        const x = 20 + col * column
+        const y = 152 + row * 54
+        c.beginPath(); c.arc(x + 18, y, 17, 0, Math.PI * 2); c.lineWidth = 3; c.strokeStyle = '#000'; c.stroke()
+        c.textAlign = 'center'; c.font = sans(22, 800); c.fillText(String(i + 1), x + 18, y + 1)
+        c.textAlign = 'left'
+        const size = fitFont(c, step, (z) => sans(z, 700), 26, column - 52)
+        c.font = sans(size, 700)
+        c.fillText(step, x + 44, y + 1)
+      })
+      c.textAlign = 'center'
+      c.setLineDash([12, 12]); c.lineWidth = 2
+      c.beginPath(); c.moveTo(0, 64); c.lineTo(L, 64); c.moveTo(0, 320); c.lineTo(L, 320); c.stroke()
+      c.setLineDash([])
     })
   } else if (kind === 'kijkhier_rechts' || kind === 'kijkhier_links') {
     // fits the margin above the window: keep it within the middle 3.2 cm
