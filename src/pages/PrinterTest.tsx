@@ -123,6 +123,136 @@ function rowsToImage(rows: Uint8Array[]): string {
   return canvas.toDataURL()
 }
 
+
+// ---- decorations to stick on the photobooth box, printed on receipt paper ----
+
+type DecorationKind = 'banner' | 'kijkhier_rechts' | 'kijkhier_links' | 'film' | 'lampjes'
+
+export const DECORATIONS: { id: DecorationKind; label: string; length: number }[] = [
+  { id: 'banner', label: 'Banner onder het venster (PHOTOBOOTH)', length: 20 },
+  { id: 'kijkhier_rechts', label: 'Kijk hier, pijl naar rechts (links van de camera)', length: 7 },
+  { id: 'kijkhier_links', label: 'Kijk hier, pijl naar links (rechts van de camera)', length: 7 },
+  { id: 'film', label: 'Filmstroken voor de zijkanten (2 naast elkaar)', length: 24 },
+  { id: 'lampjes', label: 'Lampjesranden voor de zijkanten (2 naast elkaar)', length: 24 },
+]
+
+// a canvas the receipt's width, so many cm long (8 dots per mm)
+function decorationCanvas(lengthCm: number) {
+  const canvas = document.createElement('canvas')
+  canvas.width = RECEIPT_WIDTH
+  canvas.height = Math.round(lengthCm * 80)
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  return { canvas, ctx }
+}
+
+// draw lying down: x along the paper, y across it (0..384), so the paper is
+// stuck on sideways and reads left to right
+function lyingDown(ctx: CanvasRenderingContext2D, draw: (c: CanvasRenderingContext2D, length: number) => void) {
+  const length = ctx.canvas.height
+  ctx.save()
+  ctx.translate(RECEIPT_WIDTH, 0)
+  ctx.rotate(Math.PI / 2)
+  draw(ctx, length)
+  ctx.restore()
+}
+
+function bulb(c: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.lineWidth = Math.max(3, r * 0.3); c.strokeStyle = '#000'; c.stroke()
+  c.beginPath(); c.arc(x, y, r * 0.38, 0, Math.PI * 2); c.fillStyle = '#000'; c.fill()
+}
+
+function fitFont(c: CanvasRenderingContext2D, text: string, font: (size: number) => string, start: number, maxWidth: number) {
+  let size = start
+  c.font = font(size)
+  while (c.measureText(text).width > maxWidth && size > 10) { size -= 2; c.font = font(size) }
+  return size
+}
+
+function arrow(c: CanvasRenderingContext2D, x0: number, x1: number, y: number, width: number) {
+  const dir = Math.sign(x1 - x0)
+  c.lineWidth = width; c.lineCap = 'round'; c.strokeStyle = '#000'
+  c.beginPath(); c.moveTo(x0, y); c.lineTo(x1 - dir * width, y); c.stroke()
+  c.beginPath(); c.moveTo(x1, y); c.lineTo(x1 - dir * width * 3.2, y - width * 2.4); c.lineTo(x1 - dir * width * 3.2, y + width * 2.4); c.closePath(); c.fillStyle = '#000'; c.fill()
+}
+
+export async function decorationRows(kind: DecorationKind, lengthCm: number): Promise<Uint8Array[]> {
+  await document.fonts.load('64px Norican').catch(() => undefined)
+  const { canvas, ctx } = decorationCanvas(lengthCm)
+  const bold = (size: number) => `900 ${size}px "Arial Black", system-ui, sans-serif`
+  const script = (size: number) => `${size}px Norican, cursive`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+
+  if (kind === 'banner') {
+    lyingDown(ctx, (c, L) => {
+      // a marquee: a frame with light bulbs, the word and the names
+      c.lineWidth = 5; c.strokeStyle = '#000'
+      c.beginPath(); c.roundRect(14, 14, L - 28, 356, 26); c.stroke()
+      const count = Math.max(4, Math.floor((L - 80) / 46))
+      for (let i = 0; i <= count; i += 1) {
+        const x = 40 + ((L - 80) * i) / count
+        bulb(c, x, 40, 11); bulb(c, x, 344, 11)
+      }
+      c.fillStyle = '#000'
+      const size = fitFont(c, 'PHOTOBOOTH', bold, 120, L - 140)
+      c.fillText('PHOTOBOOTH', L / 2, 172 - (120 - size) * 0.15)
+      fitFont(c, 'Femke 26 & Tom 60', script, 72, L - 160)
+      c.fillText('Femke 26 & Tom 60', L / 2, 270)
+    })
+  } else if (kind === 'kijkhier_rechts' || kind === 'kijkhier_links') {
+    // fits the margin above the window: keep it within the middle 3.2 cm
+    lyingDown(ctx, (c, L) => {
+      const right = kind === 'kijkhier_rechts'
+      c.fillStyle = '#000'
+      const textX = right ? L * 0.4 : L * 0.6
+      fitFont(c, 'kijk hier!', script, 96, L * 0.62)
+      c.fillText('kijk hier!', textX, 170)
+      const a0 = right ? L * 0.6 : L * 0.4
+      const a1 = right ? L * 0.6 + Math.min(L * 0.32, 180) : L * 0.4 - Math.min(L * 0.32, 180)
+      const tip = right ? Math.max(a0, a1) : Math.min(a0, a1)
+      arrow(c, right ? L * 0.66 : L * 0.34, right ? Math.min(tip, L - 30) : Math.max(tip, 30), 250, 10)
+      c.setLineDash([12, 12]); c.lineWidth = 2
+      c.beginPath(); c.moveTo(0, 64); c.lineTo(L, 64); c.moveTo(0, 320); c.lineTo(L, 320); c.stroke()
+      c.setLineDash([])
+    })
+  } else if (kind === 'film') {
+    // two film strips side by side: cut along the dashed line in the middle
+    const H = canvas.height
+    for (const [x0, holesX] of [[16, 22], [208, 346]] as const) {
+      ctx.fillStyle = '#000'
+      ctx.fillRect(x0, 0, 160, H)
+      ctx.fillStyle = '#fff'
+      for (let y = 18; y < H - 30; y += 56) { ctx.beginPath(); ctx.roundRect(holesX, y, 16, 26, 4); ctx.fill() }
+      const frameX = x0 === 16 ? 52 : 222
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3
+      for (let y = 20; y < H - 150; y += 170) { ctx.beginPath(); ctx.roundRect(frameX, y, 110, 150, 6); ctx.stroke() }
+    }
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.setLineDash([10, 10])
+    ctx.beginPath(); ctx.moveTo(192, 0); ctx.lineTo(192, H); ctx.stroke(); ctx.setLineDash([])
+  } else if (kind === 'lampjes') {
+    // two columns of marquee bulbs, like the app's start screen
+    const H = canvas.height
+    for (const x of [96, 288]) {
+      ctx.lineWidth = 4; ctx.strokeStyle = '#000'
+      ctx.beginPath(); ctx.moveTo(x - 46, 10); ctx.lineTo(x - 46, H - 10); ctx.moveTo(x + 46, 10); ctx.lineTo(x + 46, H - 10); ctx.stroke()
+      for (let y = 50; y < H - 30; y += 80) bulb(ctx, x, y, 24)
+    }
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.setLineDash([10, 10])
+    ctx.beginPath(); ctx.moveTo(192, 0); ctx.lineTo(192, H); ctx.stroke(); ctx.setLineDash([])
+  }
+
+  const data = ctx.getImageData(0, 0, RECEIPT_WIDTH, canvas.height).data
+  const rows: Uint8Array[] = []
+  for (let y = 0; y < canvas.height; y += 1) {
+    const row = new Uint8Array(RECEIPT_WIDTH / 8)
+    for (let x = 0; x < RECEIPT_WIDTH; x += 1) if (data[(y * RECEIPT_WIDTH + x) * 4] < 128) row[x >> 3] |= 0x80 >> (x & 7)
+    rows.push(row)
+  }
+  return rows
+}
+
 export function PrinterTest() {
   const [log, setLog] = useState<string[]>([])
   const [width, setWidth] = useState(384)
@@ -286,6 +416,35 @@ export function PrinterTest() {
   const [ditherChoice, setDitherChoice] = useState<ReceiptLook['dither']>('floyd')
   const [useCamera, setUseCamera] = useState(true)
   const [layoutChoice, setLayoutChoice] = useState<ReceiptLayout>('lijst')
+  const [decoration, setDecoration] = useState<DecorationKind>('banner')
+  const [decorationLength, setDecorationLength] = useState(20)
+
+  // print one decoration for the box; connect first, on the tap itself
+  async function printDecoration(printIt: boolean) {
+    setBusy(true)
+    let connected = false
+    if (printIt) {
+      try {
+        await connectPrinter()
+        connected = true
+      } catch (error) {
+        say(`→ geen printer: ${String(error)}`)
+      }
+    }
+    try {
+      const rows = await decorationRows(decoration, decorationLength)
+      setPreview(rowsToImage(rows))
+      say(`Versiering: ${decorationLength} cm, ${rows.length} regels`)
+      if (connected) {
+        await printReceipt(rows, (step) => say(`→ ${step}`))
+        say('Versiering verstuurd.')
+      }
+    } catch (error) {
+      say(`Versiering: fout ${String(error)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   // four photos for the test: from the camera if it works (a real face shows
   // far better how the print looks), otherwise made-up pictures
@@ -519,6 +678,29 @@ export function PrinterTest() {
         <button onClick={sampleReceipt} disabled={busy}>Proefbonnetje</button>
         <button onClick={densityRow} disabled={busy}>Drie dichtheden</button>
         <button onClick={allDecorations} disabled={busy}>Alle versieringen</button>
+      </div>
+      <h2>Versiering voor de doos</h2>
+      <div>
+        <select
+          value={decoration}
+          onChange={(event) => {
+            const choice = DECORATIONS.find((item) => item.id === event.target.value)!
+            setDecoration(choice.id)
+            setDecorationLength(choice.length)
+          }}
+        >
+          {DECORATIONS.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.label}
+            </option>
+          ))}
+        </select>{' '}
+        <label>
+          lengte{' '}
+          <input type="number" min={4} max={60} step={1} value={decorationLength} style={{ width: 60 }} onChange={(event) => setDecorationLength(Math.max(4, Math.min(60, Number(event.target.value) || 4)))} /> cm
+        </label>{' '}
+        <button onClick={() => void printDecoration(false)} disabled={busy}>Voorbeeld</button>
+        <button onClick={() => void printDecoration(true)} disabled={busy}>Versiering printen</button>
         <button onClick={copyLog}>Log kopiëren</button>
       </div>
       <pre style={{ background: '#111', color: '#9f9', padding: 12, fontSize: 12, whiteSpace: 'pre-wrap', minHeight: 200 }}>
