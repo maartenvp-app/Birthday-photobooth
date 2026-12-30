@@ -228,7 +228,7 @@ export async function decorationRows(kind: DecorationKind, lengthCm: number): Pr
       c.fillStyle = '#000'
       c.font = sans(34, 900)
       c.fillText('ZO WERKT HET', L / 2, 98)
-      const steps = ['Tik op het scherm', 'Kijk in de camera', 'Poseer 4 keer', 'Kies je lijst', 'Scheur je bonnetje af']
+      const steps = ['Tik op het scherm', 'Kijk in de camera', 'Poseer 4 keer', 'Kies je lijst', 'Scheur je bonnetje af', 'Scan de QR-code\nen bewaar hem op je telefoon']
       const column = (L - 40) / 2
       steps.forEach((step, i) => {
         const col = i < 3 ? 0 : 1
@@ -238,9 +238,10 @@ export async function decorationRows(kind: DecorationKind, lengthCm: number): Pr
         c.beginPath(); c.arc(x + 18, y, 17, 0, Math.PI * 2); c.lineWidth = 3; c.strokeStyle = '#000'; c.stroke()
         c.textAlign = 'center'; c.font = sans(22, 800); c.fillText(String(i + 1), x + 18, y + 1)
         c.textAlign = 'left'
-        const size = fitFont(c, step, (z) => sans(z, 700), 26, column - 52)
+        const lines = step.split('\n')
+        const size = Math.min(...lines.map((line) => fitFont(c, line, (z) => sans(z, 700), lines.length > 1 ? 22 : 26, column - 52)))
         c.font = sans(size, 700)
-        c.fillText(step, x + 44, y + 1)
+        lines.forEach((line, k) => c.fillText(line, x + 44, y + 1 + (k - (lines.length - 1) / 2) * (size + 3)))
       })
       c.textAlign = 'center'
       c.setLineDash([12, 12]); c.lineWidth = 2
