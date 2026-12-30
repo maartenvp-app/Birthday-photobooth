@@ -126,10 +126,11 @@ function rowsToImage(rows: Uint8Array[]): string {
 
 // ---- decorations to stick on the photobooth box, printed on receipt paper ----
 
-type DecorationKind = 'banner' | 'kijkhier_rechts' | 'kijkhier_links' | 'film' | 'lampjes'
+type DecorationKind = 'banner' | 'zijkant' | 'kijkhier_rechts' | 'kijkhier_links' | 'film' | 'lampjes'
 
 export const DECORATIONS: { id: DecorationKind; label: string; length: number }[] = [
   { id: 'banner', label: 'Banner onder het venster (PHOTOBOOTH)', length: 20 },
+  { id: 'zijkant', label: 'Zijkant van de doos (over het logo, 2× printen)', length: 28 },
   { id: 'kijkhier_rechts', label: 'Kijk hier, pijl naar rechts (links van de camera)', length: 7 },
   { id: 'kijkhier_links', label: 'Kijk hier, pijl naar links (rechts van de camera)', length: 7 },
   { id: 'film', label: 'Filmstroken voor de zijkanten (2 naast elkaar)', length: 24 },
@@ -200,6 +201,23 @@ export async function decorationRows(kind: DecorationKind, lengthCm: number): Pr
       c.fillText('PHOTOBOOTH', L / 2, 172 - (120 - size) * 0.15)
       fitFont(c, 'Femke 26 & Tom 60', script, 72, L - 160)
       c.fillText('Femke 26 & Tom 60', L / 2, 270)
+    })
+  } else if (kind === 'zijkant') {
+    lyingDown(ctx, (c, L) => {
+      // a long marquee for the side, over the shoebox's logo: bulbs along both
+      // edges, the word, and the names with the date
+      c.lineWidth = 5; c.strokeStyle = '#000'
+      c.beginPath(); c.roundRect(14, 14, L - 28, 356, 26); c.stroke()
+      const count = Math.max(4, Math.floor((L - 80) / 46))
+      for (let i = 0; i <= count; i += 1) {
+        const x = 40 + ((L - 80) * i) / count
+        bulb(c, x, 40, 11); bulb(c, x, 344, 11)
+      }
+      c.fillStyle = '#000'
+      const size = fitFont(c, '★ PHOTOBOOTH ★', bold, 110, L - 120)
+      c.fillText('★ PHOTOBOOTH ★', L / 2, 165 - (110 - size) * 0.15)
+      fitFont(c, 'Femke 26 & Tom 60 · 2 januari 2027', script, 64, L - 140)
+      c.fillText('Femke 26 & Tom 60 · 2 januari 2027', L / 2, 268)
     })
   } else if (kind === 'kijkhier_rechts' || kind === 'kijkhier_links') {
     // fits the margin above the window: keep it within the middle 3.2 cm
